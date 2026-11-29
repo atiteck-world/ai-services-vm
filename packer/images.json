@@ -7,7 +7,7 @@
             "patched": "0.17.1"
         },
         "open_webui": {
-            "repository": "ghcr.io/oobabooga/open-webui",
+            "repository": "ghcr.io/open-webui/open-webui",
             "vulnerable": "v0.6.34",
             "patched": "v0.6.41"
         },

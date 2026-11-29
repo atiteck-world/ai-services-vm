@@ -6,7 +6,7 @@ A randomized, self-hosted AI services VM for the SUASecLab ethical hacking lab
 ## Structure
 
 | Folder | Content |
-|---|---|---|
+|---|---|
 | `catalog/` | Vulnerability catalog and a sample configuration |
 | `generator/` | Seeded generator, copied virtual-machines modules (`lib/`), unit tests |
 | `analysis/` | RQ2 analysis and charts |
