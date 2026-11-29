@@ -39,7 +39,7 @@ while read -r service state image; do
     done
 done < "$LIST"
 
-python3 - "$LIST" "$BASE/images.lock" <<'EOF'
+python3 - "$LIST" > "$BASE/images.lock" <<'EOF'
 import json, sys, subprocess
 lock = {}
 for line in open(sys.argv[1]):
