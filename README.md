@@ -1,26 +1,51 @@
-# AI Services VM for the SUASecLab
+SUASecLab Virtual Machines
+==========================
 
-A randomized, self-hosted AI services VM for the SUASecLab ethical hacking lab
-(Schmalkalden University of Applied Sciences). Team 21, winter term 2026/27.
+This repository defines the virtual machines available in the SUASecLab.
+The VMs are defined by using HashiCorp (packer) language and bash scripts.
+You have to install [packer](https://www.packer.io/) to build them.
 
-## Structure
+Procedure
+---------
 
-| Folder | Content |
-|---|---|
-| `catalog/` | Vulnerability catalog and a sample configuration |
-| `generator/` | Seeded generator, copied virtual-machines modules (`lib/`), unit tests |
-| `analysis/` | RQ2 analysis and charts |
-| `packer/` | Packer templates (base image, student VM), Debian preseed |
-| `scripts/platform/` | In-VM build scripts: Docker, images, models, host weaknesses, internet block |
-| `scripts/services/` | In-VM build scripts: admin setup, data and flags, self-check |
-| `files/` | Static files copied from virtual-machines  |
-| `lab/` | Build many VMs, start, stop, reset; lab flag system |
-| `builder/` | Renderer and its text templates |
-| `checker/` | Configuration check of finished VMs |
-| `benchmark/` | RQ1 benchmark |
-| `spikes/` | Early tests and measurements |
-| `docs/` | Project documentation for the submission |
+First the dependencies have to be downloaded:
 
-Files copied from virtual-machines are listed in `PROVENANCE.md`. Generated files go to `output/`, which is never
-committed (it contains flags and passwords).
+```
+./download-dependencies.sh
+```
+
+Furthermore, you have to create TLS certificates:
+
+```
+cd files/ca
+./ca.sh
+```
+
+Then you can start building the VMs:
+
+```
+packer build <FILE>
+```
+
+You can change the default passwords with the following script:
+
+````
+./change_password.sh <NEW_PASSWORD>
+````
+Currently there are the following VMs available:
+
+| Name        | File                | Description                                                                                  |
+|-------------|---------------------|----------------------------------------------------------------------------------------------|
+| iotlab      | iotlab.pkr.hcl      | Sets up a build enviroment based on Debian for Contiki-NG (Cooja simulator + RE-Mote)        |
+| heaven      | heaven.pkr.hcl      | Basic VM for programming (Python, C, C++, Java, PHP) and getting familiar with GNU/Linux     |
+| heaven-exam | heaven-exam.pkr.hcl | Heaven VM configured for performing exams (no networking tools, no web development)          |
+| kali        | kali.pkr.hcl        | Kali Linux VM for the ethical hacking course. Set up with XFCE desktop and standard programs |
+| suasploitable-basic| suasploitable-basic.pkr.hcl | A very vulnerable VM used to teach ethical hacking|
+|suasploitable-cloud | suasploitable-cloud.pkr.hcl | A VM used to teach ethical hacking. Installs a cloud application (either Nextcloud or SeaFile, which one is deceided on randomly). Nextcloud randomly uses either Apache or NGINX as web server. Contains randomly selected security vulnerabilities.|
+|suasploitable-cms | suasploitable-cms.pkr.hcl | A VM used to teach ethical hacking. Installs a content management system. Either Drupal or Wordpress is installed randomly, using either Apache or NGINX as web server. Contains randomly selected security vulnerabilities.|
+|suasploitable-devbox | suasploitable-devbox.pkr.hcl | A VM used to teach ethical hacking. Installs services that can be used for CI/CD.|
+
+For building the exam machine, the `pushExam.sh` file in  the `files` directory must be replaced with the correct one:
+
+`cp ../configuration/pushExam.sh ./files/`
 
