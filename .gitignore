@@ -1,3 +1,28 @@
+]633;E;git show :3:.gitignore;9a893f47-33ca-43a6-a3a1-644005bcb6d8]633;C# VM images
+build-heaven
+build-heaven-exam
+build-iotlab
+build-kali
+build-suasploitable-basic
+build-suasploitable-cloud
+build-suasploitable-cms
+build-suasploitable-devbox
+CLOUD_OUTPUT_DIR
+CMS_OUTPUT_DIR
+DEVBOX_OUTPUT_DIR
+
+# Downloaded dependency files
+dependencies
+
+# Script to push exams to the university's fileserver
+files/pushExam.sh
+
+*.backup
+
+# Generated certificates for CA and servers
+files/ca/suaseclab.de.*
+files/ca/suasploitable_ca.*
+# --- AI Services VM project ---
 # Build output
 output/
 *.qcow2
@@ -6,22 +31,18 @@ output/
 flags*.txt
 configuration*.json
 install_script*.sh
-
 # An Exception: the sample configuration uses the public test key (64 zeros), its flags are not secret
 !catalog/examples/**
-
 # Models and caches
 *.gguf
 models/
 .venv/
 __pycache__/
 *.pyc
-
 # Packer
 packer_cache/
 .packer.d/
 crash.log
-
 # Local secrets and editor files
 .env
 *.key
