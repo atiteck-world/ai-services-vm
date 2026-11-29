@@ -1,4 +1,4 @@
-]633;E;git show :3:.gitignore;9a893f47-33ca-43a6-a3a1-644005bcb6d8]633;C# VM images
+# VM images
 build-heaven
 build-heaven-exam
 build-iotlab
@@ -23,6 +23,7 @@ files/pushExam.sh
 files/ca/suaseclab.de.*
 files/ca/suasploitable_ca.*
 # --- AI Services VM project ---
+build-suasploitable-ai-base
 # Build output
 output/
 *.qcow2

@@ -2,8 +2,8 @@
 # It contains no weeknesses and flags. Student VMs are built on top of it as copy-on-write disks.
 #
 # Usage (build from the project root)
-#   packer init packer/qemu-plugin.pkr.hcl
-#   packer build packer/base.pkr.hcl
+#   packer init qemu-plugin.pkr.hcl
+#   packer build suasploitable-ai-base.pkr.hcl
 #
 #
 # Result
@@ -19,7 +19,7 @@ source "qemu" "base" {
   iso_url      = "https://cdimage.debian.org/mirror/cdimage/archive/12.14.0/amd64/iso-cd/debian-12.14.0-amd64-netinst.iso"
   iso_checksum = "sha256:adfcbb50782af99d457467f9b38c9e0fb3b1b6e211e0202f099aa58874b3f923"
 
-  output_directory = "${path.root}/../output/base-vm"
+  output_directory = "${path.root}/build-suasploitable-ai-base"
   vm_name          = "ai_base.qcow2"
   format           = "qcow2"
   disk_size        = "40G"
@@ -76,41 +76,41 @@ build {
     environment_vars = ["DEBIAN_FRONTEND=noninteractive"]
     execute_command  = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
     scripts = [
-      "${path.root}/../scripts/platform/install-docker.sh",
-      "${path.root}/../scripts/platform/base-environment.sh"
+      "${path.root}/scripts/programs/suasploitable/ai_services/bash/install-docker.sh",
+      "${path.root}/scripts/programs/suasploitable/ai_services/bash/base-environment.sh"
     ]
   }
 
   # Image list for base-images.sh
   provisioner "file" {
-    source      = "${path.root}/images.json"
+    source      = "${path.root}/files/ai_services/images.json"
     destination = "/tmp/images.json"
   }
 
   # container images, pinned by id.
   provisioner "shell" {
     execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
-    script          = "${path.root}/../scripts/platform/base-images.sh"
+    script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/base-images.sh"
     timeout         = "4h"
   }
 
   # Models: TinyLlama for Ollama, the embedding model for Open WebUI
   provisioner "shell" {
     execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
-    script          = "${path.root}/../scripts/platform/base-models.sh"
+    script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/base-models.sh"
     timeout         = "4h"
   }
 
   # Build record
   provisioner "shell" {
     execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
-    script          = "${path.root}/../scripts/platform/base-record.sh"
+    script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/base-record.sh"
   }
 
   # copy the build record to the host
   provisioner "file" {
     source      = "/opt/ai-services/base-manifest.json"
-    destination = "${path.root}/../output/base/"
+    destination = "${path.root}/build-suasploitable-ai-base/"
     direction   = "download"
   }
 }
