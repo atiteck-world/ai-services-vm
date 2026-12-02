@@ -1,0 +1,18 @@
+[Unit]
+Description=AI Services VM internet block
+# The block hooks into Docker's DOCKER-USER chain, Docker must run first
+Requires=docker.service
+After=docker.service
+# Retstarted together with Docker
+PartOf=docker.service
+# The AI Services must never run without the block
+Before=ai-services.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+EnvironmentFile=/etc/default/ai-egress
+ExecStart=/usr/local/sbin/ai-egress.sh
+
+[Install]
+Wantedby=multi-user.target docker.service

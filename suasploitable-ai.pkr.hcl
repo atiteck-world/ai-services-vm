@@ -1,0 +1,77 @@
+# Student layer of the AI Services VM
+# A copy-on-write disk on of the base image.
+# The base image is read only. It must not be rebuilt, moved or booted while student disks use it.
+#
+# Usage: 
+#   packer init qemu-plugin.pkr.hcl
+#   packer build suasploitable-ai-pkr.hcl
+# 
+# Result
+#   build-suasploitable-ai/suasploitable-ai.qcow2
+
+variable "ssh_password" {
+    type        = string
+    default     = "TH3PA55W0RD"
+    description  = "Password of the build user vagrant"
+}
+
+variable "base_image" {
+    type        = string
+    default     = "build-suasploitable-ai-base/ai_base.qcow2"
+    description  = "Base image built by suasploitable-ai-base.pkr.hcl, it is used as the backing file"
+}
+
+variable "output_directory" {
+    type        = string
+    default     = "build-suasploitable-ai"
+    description  = "Folder for the student disk"
+}
+
+source "qemu" "student" {
+    # The base image is the starting disk
+    iso_url          = abspath(var.base_image)
+    iso_checksum     = "none"
+    disk_image       = true
+    use_backing_file = true
+
+    output_directory = var.output_directory
+    vm_name          = "suasploitable_ai.qcow2"
+    format           = "qcow2"
+    disk_size        = "40G"
+    disk_interface   = "virtio"
+
+    cpus        = 4
+    memory      = 4096
+    accelerator = "kvm"
+    headless    = true
+
+    # SSH into the build VM
+    ssh_username     = "vagrant"
+    ssh_password     = var.ssh_password
+    ssh_timeout      = "15m"
+    host_port_min    = 2000
+    host_port_max    = 2010
+    shutdown_command = "echo '${var.ssh_password}' | sudo -S /sbin/shutdown -hP now"
+
+    vnc_bind_address = "127.0.0.1"
+
+    qemuargs = [
+        ["-netdev", "user,id=net0,hostfwd=tcp:127.0.0.1:{{ .SSHHostPort }}-:22"],
+        ["-device", "virtio-net,netdev=net0"]
+    ]
+
+    # The disk already has an installed system: no boot command, no preseed
+    boot_wait = "5s"
+}
+
+build {
+    sources = ["source.qemu.student"]
+
+    provisioner "shell" {
+        execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+        inline = [
+        "echo 'AI Services VM student build - disposable build VM' > /etc/ai-student-build",
+        "install -d -m 0700 -o vagrant /tmp/ai-student"
+        ]
+    }
+}
