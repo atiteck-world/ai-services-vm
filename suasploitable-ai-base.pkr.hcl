@@ -102,6 +102,18 @@ build {
     timeout         = "4h"
   }
 
+  # Offline check: every Ollama x Open WebUI combination must work with container internet traffic blocked
+  provisioner "file" {
+    source      = "${path.root}/scripts/programs/suasploitable/ai_services/python/offline_check.py"
+    destination = "/tmp/offline_check.py"
+  }
+
+  provisioner "shell" {
+    execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/base-offline-check.sh"
+    timeout         = "4h"
+  }
+
   # Build record
   provisioner "shell" {
     execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
@@ -120,5 +132,10 @@ build {
     source      = "/opt/ai-services/base-manifest.json"
     destination = "${path.root}/build-suasploitable-ai-base/"
     direction   = "download"
+  }
+
+  # Fail the build (no base image) if the offline check did not pass; the record is already downloaded
+  provisioner "shell" {
+    inline = ["python3 -c \"import json,sys; sys.exit(0 if json.load(open('/opt/ai-services/base-manifest.json'))['offline_check'].get('passed') is True else 1)\""]
   }
 }

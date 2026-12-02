@@ -51,3 +51,30 @@ In `build-suasploitable-ai-base` and is never commited:
 - `ai_base.qcow2`: the base disk (about 27GB)
 - `base-manifest.json`: `built` (time in the VM, UTC), `debian_version`, `docker_version`,
   `docker_tcp` (always `false`; otherwise the build fails), `images_json`, `images`, `models`
+
+
+## Offline check
+
+After the images and models are in place, the build proves that the AI services work without internet access.
+
+**How it works.** 
+`base-offline-check.sh` blocks all container traffic to the VM's external interface and removes the rule again on exit. It then runs
+`offline_check.py`, which:
+
+- checks that Docker does not listen on TCP
+- starts a temporary Compose stack (`--pull never`, ports on `127.0.0.1` only) for each of the four combinations:
+  Ollama vulnerable/patched × Open WebUI vulnerable/patched, with the patched Qdrant
+- for each stack, checks that the Open WebUI container cannot reach the internet, that Open WebUI starts, that an
+  admin account can be created, that TinyLlama is listed and answers a chat, and that an uploaded document is
+  embedded offline and stored in Qdrant and lastly
+- removes the stack with its volumes afterwards
+
+**Where the results are.** 
+In the VM: `/opt/ai-services/offline_check.json`. `base-record.sh` copies it into
+`base-manifest.json` as `offline_check`, so it ends up in `build-suasploitable-ai-base/base-manifest.json` on the host.
+Each check records `ok`, `seconds` and a value or an error.
+
+**When it fails.** 
+The check script never fails the build itself, so the results always reach the host. The last
+step of the template reads the downloaded manifest and fails the build if `offline_check.passed` is not `true`.
+Then there is no base image.

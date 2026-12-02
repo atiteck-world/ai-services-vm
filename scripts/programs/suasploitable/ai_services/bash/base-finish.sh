@@ -17,6 +17,9 @@ if (( ${#containers[@]} > 0 )); then
 fi
 docker volume prune -a -f >/dev/null
 
+echo "Removing the offline check's working folder..."
+rm -rf /opt/offline-check
+
 echo "Removing Ollama key pairs..."
 find "$BASE" -type f -name 'id_ed25519*' -print -delete
 
