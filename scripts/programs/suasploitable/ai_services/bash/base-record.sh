@@ -1,7 +1,7 @@
 #!/bin/bash
 # Check that Docker is not running with TCP enabled, which is a security risk and writes the build record to 
 # /opt/ai-services/base-manifest.json. 
-# The script is intended to run only inside the disposable base build VM and will remove the marker file at the end.
+# The script is intended to run only inside the disposable base build VM. base-finish will remove the marker file at the end.
 
 set -euo pipefail
 
@@ -28,16 +28,25 @@ DOCKER_VERSION=$(docker version --format '{{.Server.Version}}')
 mkdir -p "$OUTPUT_DIR"
 
 # python3 script to generate the base-manifest.json file with build information
-python3 - "$OUT" "$DEBIAN_VERSION" "$DOCKER_VERSION" <<'EOF'
+python3 - "$OUT" "$DEBIAN_VERSION" "$DOCKER_VERSION" "$OUTPUT_DIR" <<'EOF'
 import json
 import sys
 import time
-out, debian_version, docker_version = sys.argv[1:4]
+import os
+out, debian_version, docker_version, output_dir = sys.argv[1:5]
+
+def load(name):
+    with open(os.path.join(output_dir, name)) as f:
+        return json.load(f)
+
 record = {
     "built": time.strftime("%Y-%m-%d %H:%M:%S"),
     "debian_version": debian_version,
     "docker_version": docker_version,
     "docker_tcp": False, 
+    "images_json": load("images.json"),
+    "images": load("images.lock"),
+    "models": load("models.lock"),
 }
 with open(out, "w") as f:
     json.dump(record, f, indent=2)
@@ -45,6 +54,3 @@ with open(out, "w") as f:
 EOF
 chmod 644 "$OUT"
 cat "$OUT"
-
-# Cleanup marker file to prevent re-running the script in the same VM
-rm -f "$MARKER"
