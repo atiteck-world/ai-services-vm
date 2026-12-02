@@ -47,6 +47,7 @@ record = {
     "images_json": load("images.json"),
     "images": load("images.lock"),
     "models": load("models.lock"),
+    "offline_check": load("offline_check.json"),
 }
 with open(out, "w") as f:
     json.dump(record, f, indent=2)
