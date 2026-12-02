@@ -33,7 +33,7 @@ flags*.txt
 configuration*.json
 install_script*.sh
 # An Exception: the sample configuration uses the public test key (64 zeros), its flags are not secret
-!catalog/examples/**
+!ai-services/catalog/examples/**
 # Models and caches
 *.gguf
 models/

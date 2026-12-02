@@ -7,7 +7,8 @@
 #
 #
 # Result
-#   output/base-vm/ai_base.qcow2
+#   build-suasploitable-ai-base/ai_base.qcow2
+#   build-suasploitable-ai-base/base-manifest.json
 
 variable "ssh_password" {
   type        = string
@@ -105,6 +106,13 @@ build {
   provisioner "shell" {
     execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
     script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/base-record.sh"
+  }
+
+  # Cleanup
+  provisioner "shell" {
+    execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/base-finish.sh"
+    timeout         = "1h"
   }
 
   # copy the build record to the host

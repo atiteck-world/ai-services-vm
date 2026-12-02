@@ -1,15 +1,25 @@
-# packer/
+# packer Notes
 
-Packer templates for the VM images.
-
-## Base Image (`base.pkr.hcl`)
+## Base Image (`suasploitable-ai-base.pkr.hcl`)
 
 One VM disk will be shared by all student VMs. it contains no weaknesses and flags. each student VM is a small copy-on-write disk on top of it (built later)
+
+### Contents
+
+| Content | Version | Location |
+|---|---|---|
+| Debian | 12.15 | |
+| Docker | 29.10.1 | |
+| Ollama image | 0.1.33 (vulnerable), 0.17.1 (patched) | Docker |
+| Open WebUI image | v0.6.34 (vulnerable), v0.6.41 (patched) | Docker |
+| Qdrant image | v1.15.0 (patched) | Docker |
+| Chat model TinyLlama | shared by both Ollama versions | `/opt/ai-services/models/ollama` |
+| Embedding model all-MiniLM-L6-v2 | | `/opt/ai-services/cache/open-webui` |
 
 ### Requirements
 
 Linux with KVM (`/dev/kvm` readable and writable for your user), QEMU, Packer 1.10 or newer, about 4.5 GB free RAM
-and 15 GB free disk. The first build downloads the Debian ISO (about 650 MB).
+and 50GB free disk. The build downloads about 10GB
 
 ### Build
 
@@ -19,12 +29,25 @@ From the project root:
     mkdir -p output/base
     packer build packer/base.pkr.hcl 2>&1 | tee output/base-build.log
 
-This can takes about 10-20 minutes with a cached ISO. If `output/base-vm/` is left over from an earlier build, delete it first.
+This can takes about 1 to 2 honurs (meausred: 1hr 4min). If `build-suasploitable-ai-base/` is left over from an earlier build, delete it first.
+
+### Build steps
+
+The scripts are in `scripts/programs/suasploitable/ai_services/bash/`.
+
+1. Marker `/etc/ai-base-build` (the `base-images.sh` to `base-finish.sh` scripts do not run without it)
+2. `install-docker.sh`, `base-environment.sh`: Docker and base packages
+3. `base-images.sh`: pulls the images in `files/ai_services/images.json`, writes `images.lock`
+4. `base-models.sh`: downloads and checks the models, writes `models.lock`
+5. `base-record.sh`: checks that Docker does not listen on TCP, writes `base-manifest.json`
+6. `base-finish.sh`: removes containers, volumes, Ollama's key pair and the apt cache, zeroes the free space,
+   removes the marker
+7. Download of `base-manifest.json` to the host
 
 ### Results
 
-- `output/base-vm/ai_base.qcow2`: the base disk (4.2 GB so far)
-- `output/base/base-manifest.json`: `built` (time in the VM, UTC), `debian_version`, `docker_version`,
-  `docker_tcp` (always `false`; otherwise the build fails)
+In `build-suasploitable-ai-base` and is never commited:
 
-Both are in `output/` and never committed.
+- `ai_base.qcow2`: the base disk (about 27GB)
+- `base-manifest.json`: `built` (time in the VM, UTC), `debian_version`, `docker_version`,
+  `docker_tcp` (always `false`; otherwise the build fails), `images_json`, `images`, `models`

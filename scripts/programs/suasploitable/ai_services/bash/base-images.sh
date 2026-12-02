@@ -51,7 +51,7 @@ for line in open(sys.argv[1]):
         "image": image,
         "id": info["Id"],
         "repo_digests": info.get("RepoDigests", []),
-        "size_mb": round(info["Size"] / 1048576),
+        "size_mib": round(info["Size"] / 1048576),
     }
 print(json.dumps(lock, indent=2))
 EOF
