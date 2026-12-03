@@ -11,8 +11,8 @@ Before=ai-services.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-EnvironmentFile=/etc/default/ai-egress
+EnvironmentFile=-/etc/default/ai-egress
 ExecStart=/usr/local/sbin/ai-egress.sh
 
 [Install]
-Wantedby=multi-user.target docker.service
+WantedBy=multi-user.target docker.service

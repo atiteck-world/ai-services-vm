@@ -2,15 +2,15 @@
 # Internet block script for AI services student VM.
 set -euo pipefail
 
-read -ra ALLOWED <<< "${AI_EGRESS_ALLOWED:-10.0.0.0/8 127.16.0.0/12 192.168.0.0/16}"
+read -ra ALLOWED <<< "${AI_EGRESS_ALLOWED:-10.0.0.0/8 172.16.0.0/12 192.168.0.0/16}"
 CIDR='^([0-9]{1,3}\.){3}[0-9]{1,3}/[0-9]{1,2}$'
 if [ "${#ALLOWED[@]}" -eq 0 ]; then
-    echo "AI_EGRESS_ALLOWED is not set or empty. No egress allowed."
+    echo "AI_EGRESS_ALLOWED is not set or empty. No egress allowed." >&2
     exit 1
 fi
 for range in "${ALLOWED[@]}"; do
     if ! [[ $range =~ $CIDR ]]; then
-        echo "Invalid range: $range"
+        echo "Invalid range: $range" >&2
         exit 1
     fi
 done
@@ -20,9 +20,9 @@ new_chain() {
 }
 
 jump_once() {
-    local tool="$1" from ="$2"
+    local tool="$1" from="$2"
     shift 2
-    "$tool" -C "$from" "$@" 2>/dev/null || "$tool" -I "$from" -I "$@"
+    "$tool" -C "$from" "$@" 2>/dev/null || "$tool" -I "$from" 1 "$@"
 }
 
 new_chain iptables AI-EGRESS
@@ -54,4 +54,4 @@ ip6tables -A AI-EGRESS6 -d ff00::/8 -j RETURN
 ip6tables -A AI-EGRESS6 -j DROP
 jump_once ip6tables OUTPUT -j AI-EGRESS6
 
-echo "Internet block active. Allowed: ${ALLOWED[*]} (no DNS, no IPv6)."
+echo "Internet block active. Allowed: ${ALLOWED[*]} (no DNS)."
