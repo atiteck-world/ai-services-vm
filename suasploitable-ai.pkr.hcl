@@ -74,4 +74,21 @@ build {
       "install -d -m 0700 -o vagrant /tmp/ai-student"
     ]
   }
+
+  # Files for the internet block
+  provisioner "file" {
+    sources = [
+      "${path.root}/scripts/programs/suasploitable/ai_services/bash/ai-egress.sh",
+      "${path.root}/files/ai_services/ai-egress.service",
+      "${path.root}/scripts/programs/suasploitable/ai_services/python/egress_check.py"
+    ]
+    destination = "/tmp/ai-student/"
+  }
+
+  # Install the internet block and check it (VM and containers); a failing check fails the build
+  provisioner "shell" {
+    execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/student-egress.sh"
+    timeout         = "30m"
+  }
 }
