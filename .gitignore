@@ -24,6 +24,7 @@ files/ca/suaseclab.de.*
 files/ca/suasploitable_ca.*
 # --- AI Services VM project ---
 build-suasploitable-ai-base
+build-suasploitable-ai
 # Build output
 output/
 *.qcow2

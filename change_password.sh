@@ -22,3 +22,4 @@ sed -i "s|TH3P455W0RD|${1}|g" suasploitable-cms.pkr.hcl
 sed -i "s|TH3P455W0RD|${1}|g" suasploitable-cloud.pkr.hcl
 sed -i "s|TH3P455W0RD|${1}|g" suasploitable-devbox.pkr.hcl
 sed -i "s|TH3P455W0RD|${1}|g" suasploitable-ai-base.pkr.hcl
+sed -i "s|TH3P455W0RD|${1}|g" suasploitable-ai.pkr.hcl
