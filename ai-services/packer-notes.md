@@ -130,3 +130,7 @@ user network). A failing check fails the build.
 
 - `change_password.sh` also updates `suasploitable-ai-base.pkr.hcl` and `suasploitable-ai.pkr.hcl`.
 - `.gitignore`: `build-suasploitable-ai-base` and `build-suasploitable-ai`.
+
+## Mini Lab
+
+The student image is tested in a mini lab. The real lab's network and kali definition with only our VM. Scripts, checks and findings can be found here: `ai/services/lab/README.md`
