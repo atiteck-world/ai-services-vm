@@ -91,4 +91,46 @@ build {
     script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/student-egress.sh"
     timeout         = "30m"
   }
+
+  # Reboot: the block must come back by itself
+  provisioner "shell" {
+    execute_command   = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    inline            = ["shutdown -r now"]
+    expect_disconnect = true
+  }
+
+  # /tmp may be emptied at boot: create the folder and upload the check again
+  provisioner "shell" {
+    pause_before = "30s"
+    inline       = ["install -d -m 0700 /tmp/ai-student"]
+  }
+
+  provisioner "file" {
+    source      = "${path.root}/scripts/programs/suasploitable/ai_services/python/egress_check.py"
+    destination = "/tmp/ai-student/egress_check.py"
+  }
+
+  # The block after the reboot and after a Docker restart
+  provisioner "shell" {
+    execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/student-egress-verify.sh"
+    timeout         = "30m"
+  }
+
+  # Cleanup, removes the marker
+  provisioner "shell" {
+    execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/student-finish.sh"
+  }
+
+  # Course scripts, as in the other suasploitable templates. permissions.sh must be last: it removes
+  # passwordless sudo
+  provisioner "shell" {
+    environment_vars = ["DEBIAN_FRONTEND=noninteractive"]
+    execute_command  = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    scripts = [
+      "${path.root}/scripts/autostart.sh",
+      "${path.root}/scripts/permissions.sh"
+    ]
+  }
 }

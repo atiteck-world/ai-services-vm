@@ -78,3 +78,55 @@ Each check records `ok`, `seconds` and a value or an error.
 The check script never fails the build itself, so the results always reach the host. The last
 step of the template reads the downloaded manifest and fails the build if `offline_check.passed` is not `true`.
 Then there is no base image.
+
+## Student layer (`suasploitable-ai.pkr.hcl`)
+
+Each student VM is a copy-on-write disk on top of the base image: a small qcow2 file whose backing file is
+`build-suasploitable-ai-base/ai_base.qcow2`. It stores only what the student build changes.
+
+**The base image must not be rebuilt, moved, changed or booted while student disks use it.** The disks refer to it
+by its absolute path; any change to it breaks every student disk.
+
+### Build
+
+From the project root, after the base image:
+
+    rm -rf build-suasploitable-ai
+    packer build -on-error=ask suasploitable-ai.pkr.hcl 2>&1 | tee output/student-build.log
+
+Measured: 2 min 47 s. Result: `build-suasploitable-ai/suasploitable_ai.qcow2`, 29.9 MiB (the base image: 26.5 GiB).
+
+### Build steps
+
+1. Marker `/etc/ai-student-build` (the student scripts do not run without it)
+2. `student-egress.sh`: checks that the VM reaches the internet, installs and starts the internet block, checks it
+3. Reboot, then `student-egress-verify.sh`: the block must be back by itself; then again after a Docker restart
+4. `student-finish.sh`: removes the probe containers, the build files and the apt cache, removes the marker
+   (no zero-fill: the disk only stores changes)
+5. `scripts/autostart.sh` and `scripts/permissions.sh` from the course, as in the other suasploitable templates
+   (`permissions.sh` last: it removes passwordless sudo)
+
+### Internet block
+
+`ai-egress.service` runs `/usr/local/sbin/ai-egress.sh` at every boot, after Docker and before the AI services. It
+is restarted with Docker (`PartOf=docker.service`), because Docker rebuilds the chains the block hooks into.
+
+| Traffic | Rule |
+|---|---|
+| Outgoing from the VM and from containers (Docker bridges) | Only to the ranges in `/etc/default/ai-egress` (default: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16) |
+| DNS (port 53) | Blocked completely; the containers reach each other through Docker's internal name service |
+| Outgoing IPv6 | Blocked except link-local and multicast |
+| Incoming connections and replies | Not affected (Kali can reach the VM) |
+
+To narrow the block to the lab subnet, change `AI_EGRESS_ALLOWED` in `/etc/default/ai-egress` and run
+`systemctl restart ai-egress`.
+
+The build checks the block with `egress_check.py`: before (the VM must reach the internet, otherwise the check
+would mean nothing), after installing it, after a reboot and after a Docker restart; each time from the VM
+(public addresses, DNS, the gateway must stay reachable) and from two probe containers (default bridge and a
+user network). A failing check fails the build.
+
+### Deviations from the course repository
+
+- `change_password.sh` also updates `suasploitable-ai-base.pkr.hcl` and `suasploitable-ai.pkr.hcl`.
+- `.gitignore`: `build-suasploitable-ai-base` and `build-suasploitable-ai`.
