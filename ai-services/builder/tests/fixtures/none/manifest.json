@@ -1,0 +1,22 @@
+{
+  "seed": {
+    "identifier": "test-none"
+  },
+  "versions": {
+    "ollama": {
+      "state": "patched",
+      "version": "0.17.1"
+    },
+    "open_webui": {
+      "state": "patched",
+      "version": "v0.6.41"
+    },
+    "qdrant": {
+      "state": "patched",
+      "version": "v1.15.0"
+    }
+  },
+  "selected": [
+    {"id": "LLM-01"}
+  ]
+}

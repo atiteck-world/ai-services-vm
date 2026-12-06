@@ -1,0 +1,365 @@
+{
+  "built": "2026-12-02 17:36:51",
+  "debian_version": "12.15",
+  "docker_version": "29.10.1",
+  "docker_tcp": false,
+  "images_json": {
+    "description": "A JSON file containing container images and models baked into the base image.",
+    "images": {
+      "ollama": {
+        "repository": "ollama/ollama",
+        "vulnerable": "0.1.33",
+        "patched": "0.17.1"
+      },
+      "open_webui": {
+        "repository": "ghcr.io/open-webui/open-webui",
+        "vulnerable": "v0.6.34",
+        "patched": "v0.6.41"
+      },
+      "qdrant": {
+        "repository": "qdrant/qdrant",
+        "vulnerable": null,
+        "patched": "v1.15.0"
+      }
+    },
+    "chat_model": "tinyllama",
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2"
+  },
+  "images": {
+    "ollama": {
+      "vulnerable": {
+        "image": "ollama/ollama:0.1.33",
+        "id": "sha256:6f2f92bd0f3b2785f1d211552fd20de78b5a5b88eea2ba131e1ec2cd2bf36a33",
+        "repo_digests": [
+          "ollama/ollama@sha256:6f2f92bd0f3b2785f1d211552fd20de78b5a5b88eea2ba131e1ec2cd2bf36a33"
+        ],
+        "size_mib": 767
+      },
+      "patched": {
+        "image": "ollama/ollama:0.17.1",
+        "id": "sha256:39af4e4d15aaf997ec5957a8a22e5002ee81b15f5b2d45a3bc0ff9b7934599a6",
+        "repo_digests": [
+          "ollama/ollama@sha256:39af4e4d15aaf997ec5957a8a22e5002ee81b15f5b2d45a3bc0ff9b7934599a6"
+        ],
+        "size_mib": 8609
+      }
+    },
+    "open_webui": {
+      "vulnerable": {
+        "image": "ghcr.io/open-webui/open-webui:v0.6.34",
+        "id": "sha256:98d13c0a9285c110fba9814ef8bfbbaff9250863236fe3a18d29e93534289312",
+        "repo_digests": [
+          "ghcr.io/open-webui/open-webui@sha256:98d13c0a9285c110fba9814ef8bfbbaff9250863236fe3a18d29e93534289312"
+        ],
+        "size_mib": 6212
+      },
+      "patched": {
+        "image": "ghcr.io/open-webui/open-webui:v0.6.41",
+        "id": "sha256:3e07bcede92e97cc3e741de095045a8b5d20bc257ecdb713bd2a47f68e9dff72",
+        "repo_digests": [
+          "ghcr.io/open-webui/open-webui@sha256:3e07bcede92e97cc3e741de095045a8b5d20bc257ecdb713bd2a47f68e9dff72"
+        ],
+        "size_mib": 5805
+      }
+    },
+    "qdrant": {
+      "patched": {
+        "image": "qdrant/qdrant:v1.15.0",
+        "id": "sha256:709bd2656bb929b745a956260f61a6395d09f8eed72c5bf2131985ae70f95974",
+        "repo_digests": [
+          "qdrant/qdrant@sha256:709bd2656bb929b745a956260f61a6395d09f8eed72c5bf2131985ae70f95974"
+        ],
+        "size_mib": 278
+      }
+    }
+  },
+  "models": {
+    "chat_model": "tinyllama",
+    "ollama_model_dirs": {
+      "vulnerable": "/opt/ai-services/models/ollama",
+      "patched": "/opt/ai-services/models/ollama"
+    },
+    "shared_between_versions": true,
+    "chat_model_manifest_sha256": {
+      "vulnerable": "2644915ede352ea7bdfaff0bfac0be74c719d5d5202acb63a6fb095b52f394a4",
+      "patched": "2644915ede352ea7bdfaff0bfac0be74c719d5d5202acb63a6fb095b52f394a4"
+    },
+    "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+    "open_webui_cache_dir": "/opt/ai-services/cache/open-webui",
+    "open_webui_cache_mib": 2574
+  },
+  "offline_check": {
+    "started": "2026-12-02 17:32:06",
+    "passed": true,
+    "combinations": [
+      {
+        "states": {
+          "ollama": "vulnerable",
+          "open_webui": "vulnerable",
+          "qdrant": "patched"
+        },
+        "images": {
+          "ollama": "ollama/ollama:0.1.33",
+          "open_webui": "ghcr.io/open-webui/open-webui:v0.6.34",
+          "qdrant": "qdrant/qdrant:v1.15.0"
+        },
+        "compose_up": {
+          "ok": true,
+          "seconds": 1.7,
+          "value": true
+        },
+        "internet_blocked": {
+          "ok": true,
+          "seconds": 40.2,
+          "value": "blocked URLError"
+        },
+        "webui_ready": {
+          "ok": true,
+          "seconds": 0.0,
+          "value": 0.0
+        },
+        "signup": {
+          "ok": true,
+          "seconds": 0.2,
+          "value": true
+        },
+        "model_listed": {
+          "ok": true,
+          "seconds": 10.3,
+          "value": "tinyllama:latest"
+        },
+        "chat": {
+          "ok": true,
+          "seconds": 6.9,
+          "value": "Congratulations, you just said Hello! :D"
+        },
+        "file_upload": {
+          "ok": true,
+          "seconds": 5.0,
+          "value": "2b2acb3d-cfae-4856-936a-9cb1003a1224"
+        },
+        "knowledge_add": {
+          "ok": true,
+          "seconds": 0.5,
+          "value": "ea918d58-b237-4e5c-8a86-08bb08719a82"
+        },
+        "qdrant_has_points": {
+          "ok": true,
+          "seconds": 0.0,
+          "value": {
+            "open-webui_files": 1,
+            "open-webui_knowledge": 1
+          }
+        },
+        "memory_mib": {
+          "ollama": 177.5,
+          "qdrant": 47.9,
+          "open-webui": 635.1
+        }
+      },
+      {
+        "states": {
+          "ollama": "vulnerable",
+          "open_webui": "patched",
+          "qdrant": "patched"
+        },
+        "images": {
+          "ollama": "ollama/ollama:0.1.33",
+          "open_webui": "ghcr.io/open-webui/open-webui:v0.6.41",
+          "qdrant": "qdrant/qdrant:v1.15.0"
+        },
+        "compose_up": {
+          "ok": true,
+          "seconds": 1.2,
+          "value": true
+        },
+        "internet_blocked": {
+          "ok": true,
+          "seconds": 40.3,
+          "value": "blocked URLError"
+        },
+        "webui_ready": {
+          "ok": true,
+          "seconds": 0.0,
+          "value": 0.0
+        },
+        "signup": {
+          "ok": true,
+          "seconds": 0.3,
+          "value": true
+        },
+        "model_listed": {
+          "ok": true,
+          "seconds": 10.4,
+          "value": "tinyllama:latest"
+        },
+        "chat": {
+          "ok": true,
+          "seconds": 5.4,
+          "value": "Ho, there!"
+        },
+        "file_upload": {
+          "ok": true,
+          "seconds": 5.0,
+          "value": "9463302e-ea80-4343-b5a3-dd5124658d2f"
+        },
+        "knowledge_add": {
+          "ok": true,
+          "seconds": 0.4,
+          "value": "988b9fcd-24c4-4c10-822d-18b257854e50"
+        },
+        "qdrant_has_points": {
+          "ok": true,
+          "seconds": 0.0,
+          "value": {
+            "open-webui_knowledge": 1,
+            "open-webui_files": 1
+          }
+        },
+        "memory_mib": {
+          "ollama": 124.8,
+          "qdrant": 35.2,
+          "open-webui": 665.2
+        }
+      },
+      {
+        "states": {
+          "ollama": "patched",
+          "open_webui": "vulnerable",
+          "qdrant": "patched"
+        },
+        "images": {
+          "ollama": "ollama/ollama:0.17.1",
+          "open_webui": "ghcr.io/open-webui/open-webui:v0.6.34",
+          "qdrant": "qdrant/qdrant:v1.15.0"
+        },
+        "compose_up": {
+          "ok": true,
+          "seconds": 1.4,
+          "value": true
+        },
+        "internet_blocked": {
+          "ok": true,
+          "seconds": 40.3,
+          "value": "blocked URLError"
+        },
+        "webui_ready": {
+          "ok": true,
+          "seconds": 0.0,
+          "value": 0.0
+        },
+        "signup": {
+          "ok": true,
+          "seconds": 0.2,
+          "value": true
+        },
+        "model_listed": {
+          "ok": true,
+          "seconds": 10.6,
+          "value": "tinyllama:latest"
+        },
+        "chat": {
+          "ok": true,
+          "seconds": 5.1,
+          "value": "Say hee!"
+        },
+        "file_upload": {
+          "ok": true,
+          "seconds": 5.1,
+          "value": "3e0856f2-fbe9-44d7-9cf9-5d55e47ee5cf"
+        },
+        "knowledge_add": {
+          "ok": true,
+          "seconds": 0.9,
+          "value": "8e7d0b24-808f-4511-9566-baf09e023740"
+        },
+        "qdrant_has_points": {
+          "ok": true,
+          "seconds": 0.0,
+          "value": {
+            "open-webui_files": 1,
+            "open-webui_knowledge": 1
+          }
+        },
+        "memory_mib": {
+          "ollama": 770.2,
+          "qdrant": 40.5,
+          "open-webui": 623.4
+        }
+      },
+      {
+        "states": {
+          "ollama": "patched",
+          "open_webui": "patched",
+          "qdrant": "patched"
+        },
+        "images": {
+          "ollama": "ollama/ollama:0.17.1",
+          "open_webui": "ghcr.io/open-webui/open-webui:v0.6.41",
+          "qdrant": "qdrant/qdrant:v1.15.0"
+        },
+        "compose_up": {
+          "ok": true,
+          "seconds": 0.9,
+          "value": true
+        },
+        "internet_blocked": {
+          "ok": true,
+          "seconds": 40.4,
+          "value": "blocked URLError"
+        },
+        "webui_ready": {
+          "ok": true,
+          "seconds": 0.0,
+          "value": 0.0
+        },
+        "signup": {
+          "ok": true,
+          "seconds": 0.2,
+          "value": true
+        },
+        "model_listed": {
+          "ok": true,
+          "seconds": 10.9,
+          "value": "tinyllama:latest"
+        },
+        "chat": {
+          "ok": true,
+          "seconds": 5.0,
+          "value": "Heya!"
+        },
+        "file_upload": {
+          "ok": true,
+          "seconds": 5.0,
+          "value": "e5601ee6-0b88-4258-9a18-5151a2609cee"
+        },
+        "knowledge_add": {
+          "ok": true,
+          "seconds": 0.4,
+          "value": "aa4c75c5-c3b3-47e2-9689-fefe05162777"
+        },
+        "qdrant_has_points": {
+          "ok": true,
+          "seconds": 0.0,
+          "value": {
+            "open-webui_knowledge": 1,
+            "open-webui_files": 1
+          }
+        },
+        "memory_mib": {
+          "ollama": 727.7,
+          "qdrant": 42.6,
+          "open-webui": 673.2
+        }
+      }
+    ],
+    "docker_tcp": {
+      "no_tcp_socket": {
+        "ok": true,
+        "seconds": 0.0,
+        "value": true
+      }
+    },
+    "finished": "2026-12-02 17:36:50"
+  }
+}

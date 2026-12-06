@@ -1,0 +1,6 @@
+{
+  "services": {
+    "webui_secret_key": "fake-secret-all",
+    "qdrant_api_key": null
+  }
+}
