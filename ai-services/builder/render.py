@@ -242,6 +242,65 @@ def render_compose(
     return "\n".join(lines)
 
 
+def render_systemd_unit() -> str:
+    return "\n".join([
+        "[Unit]",
+        "Description=AI Services Docker Compose Stack",
+        "Requires=docker.service ai-egress.service",
+        "After=docker.service ai-egress.service network-online.target",
+        "",
+        "[Service]",
+        "Type=oneshot",
+        "RemainAfterExit=yes",
+        "WorkingDirectory=/opt/ai-services/stack",
+        "ExecStart=/usr/bin/docker compose up -d --pull never",
+        "ExecStop=/usr/bin/docker compose stop",
+        "TimeoutStartSec=900",
+        "",
+        "[Install]",
+        "WantedBy=multi-user.target",
+        "",
+    ])
+
+
+def render_bundle_summary(
+    manifest: dict[str, Any],
+    config: dict[str, Any],
+    base: dict[str, Any],
+    identifier: str,
+    selected_ids: set[str],
+) -> dict[str, Any]:
+    services_cfg = config["services"]
+    qdrant_key = services_cfg.get("qdrant_api_key")
+    has_inf_02 = "INF-02" in selected_ids
+    has_inf_06 = "INF-06" in selected_ids
+    qdrant_api_key_set = (not has_inf_06) and (qdrant_key is not None)
+
+    states = {
+        "ollama": get_service_state(manifest, "ollama"),
+        "open_webui": get_service_state(manifest, "open_webui"),
+        "qdrant": get_service_state(manifest, "qdrant"),
+    }
+    images = {
+        "ollama": get_base_image(base, "ollama", states["ollama"]),
+        "open_webui": get_base_image(base, "open_webui", states["open_webui"]),
+        "qdrant": get_base_image(base, "qdrant", states["qdrant"]),
+    }
+    ports = {
+        "open_webui": 80,
+        "qdrant": 6333,
+        "ollama": 11434 if has_inf_02 else None,
+    }
+
+    return {
+        "identifier": identifier,
+        "images": images,
+        "states": states,
+        "ports": ports,
+        "qdrant_api_key_set": qdrant_api_key_set,
+    }
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Render AI services VM bundle from manifest and configuration."
@@ -267,20 +326,30 @@ def main(argv: list[str] | None = None) -> int:
     template_path = Path(__file__).resolve().parent / "data" / "rag_template.txt"
 
     try:
-        manifest, config, base, _identifier, selected_ids = validate_inputs(
+        manifest, config, base, identifier, selected_ids = validate_inputs(
             args.vm_folder, args.base_manifest, args.out
         )
         if not template_path.is_file():
             raise RenderError(f"Missing RAG template file: {template_path}")
-        rag_template = template_path.read_text(encoding="utf-8")
+        rag_template = template_path.read_text(encoding="utf-8").rstrip("\r\n")
         compose_text = render_compose(manifest, config, base, selected_ids, rag_template)
+        service_text = render_systemd_unit()
+        bundle_summary = render_bundle_summary(
+            manifest, config, base, identifier, selected_ids
+        )
 
         args.out.mkdir(parents=True, exist_ok=False)
+
         compose_path = args.out / "docker-compose.yml"
         fd = os.open(compose_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             handle.write(compose_text)
         os.chmod(compose_path, 0o600)
+
+        (args.out / "ai-services.service").write_text(service_text, encoding="utf-8")
+        (args.out / "bundle.json").write_text(
+            json.dumps(bundle_summary, indent=2) + "\n", encoding="utf-8"
+        )
     except RenderError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
