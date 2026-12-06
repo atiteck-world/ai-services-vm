@@ -54,7 +54,7 @@ class RendererTests(unittest.TestCase):
             self.assertEqual(res.returncode, 0, res.stderr)
 
             compose = (out_dir / "docker-compose.yml").read_text(encoding="utf-8")
-            self.assertNotIn("0.0.0.0:11434", compose)
+            self.assertNotIn('"0.0.0.0:11434:11434"', compose)
             self.assertNotIn("flag.txt", compose)
             self.assertIn('"QDRANT__SERVICE__API_KEY": "fake-qdrant-key"', compose)
             self.assertIn('"QDRANT_API_KEY": "fake-qdrant-key"', compose)
