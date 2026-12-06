@@ -301,7 +301,7 @@
     {
       "id": "LLM-01",
       "class": "llm",
-      "service": "open_webui",
+      "service": "ollama",
       "title": "The model can be tricked into revealing its hidden system prompt.",
       "owasp_llm": [
         "LLM01:2025 Prompt Injection",
