@@ -38,16 +38,31 @@
       "service": "ollama",
       "title": "The Ollama API can be used without any authentication.",
       "owasp_llm": null,
-      "cve": {"id": "CVE-2025-63389", "published": "2025", "fixed_in": null, "cvss": null},
+      "cve": {
+        "id": "CVE-2025-63389",
+        "published": "2025",
+        "fixed_in": null,
+        "cvss": null
+      },
       "probability": 40,
       "initial_access": true,
-      "prerequisites": {"any_of": []},
-      "provides": ["model_api"],
+      "prerequisites": {
+        "any_of": []
+      },
+      "provides": [
+        "model_api"
+      ],
       "requires_selected": [],
       "attack_steps": 1,
-      "severity": {"value": 7.5, "source": "estimate"},
+      "severity": {
+        "value": 7.5,
+        "source": "estimate"
+      },
       "flag": "model_details",
-      "references": ["https://advisories.gitlab.com/golang/github.com/ollama/ollama/CVE-2025-63389/"]
+      "references": [
+        "https://advisories.gitlab.com/golang/github.com/ollama/ollama/CVE-2025-63389/"
+      ],
+      "notes": "The fix status is disputed: the advisory names no fixed version, so fixed_in is null."
     },
     {
       "id": "INF-01",
@@ -55,16 +70,33 @@
       "service": "ollama",
       "title": "A path traversal in the Ollama API gives access to files inside the container.",
       "owasp_llm": null,
-      "cve": {"id": "CVE-2024-37032", "published": "2024-06", "fixed_in": "0.1.34", "cvss": null},
+      "cve": {
+        "id": "CVE-2024-37032",
+        "published": "2024-06",
+        "fixed_in": "0.1.34",
+        "cvss": null
+      },
       "probability": 40,
       "initial_access": false,
-      "prerequisites": {"any_of": ["model_api"]},
+      "prerequisites": {
+        "any_of": [
+          "model_api"
+        ]
+      },
       "provides": [],
-      "requires_selected": ["INF-02"],
+      "requires_selected": [
+        "INF-02"
+      ],
       "attack_steps": 3,
-      "severity": {"value": 9.0, "source": "estimate"},
+      "severity": {
+        "value": 9.0,
+        "source": "estimate"
+      },
       "flag": "file_in_ollama_container",
-      "references": ["https://www.wiz.io/blog/probllama-ollama-vulnerability-cve-2024-37032"]
+      "references": [
+        "https://www.wiz.io/blog/probllama-ollama-vulnerability-cve-2024-37032"
+      ],
+      "notes": "Only drawn together with INF-02: the attacker needs the Ollama API (model_api), which INF-02 provides. The flag is a file inside the Ollama container, because the path traversal gives file access there."
     },
     {
       "id": "INF-03",
@@ -73,16 +105,35 @@
       "title": "Open WebUI flaws let a normal chat user reach the admin area.",
       "owasp_llm": null,
       "cve": [
-        {"id": "CVE-2025-64496", "published": "2025-11", "fixed_in": "0.6.35", "cvss": 7.3},
-        {"id": "CVE-2025-64495", "published": "2025-11", "fixed_in": "0.6.35", "cvss": 8.7}
+        {
+          "id": "CVE-2025-64496",
+          "published": "2025-11",
+          "fixed_in": "0.6.35",
+          "cvss": 7.3
+        },
+        {
+          "id": "CVE-2025-64495",
+          "published": "2025-11",
+          "fixed_in": "0.6.35",
+          "cvss": 8.7
+        }
       ],
       "probability": 30,
       "initial_access": false,
-      "prerequisites": {"any_of": ["chat_access"]},
-      "provides": ["admin_access"],
+      "prerequisites": {
+        "any_of": [
+          "chat_access"
+        ]
+      },
+      "provides": [
+        "admin_access"
+      ],
       "requires_selected": [],
       "attack_steps": 2,
-      "severity": {"value": 8.7, "source": "cvss"},
+      "severity": {
+        "value": 8.7,
+        "source": "cvss"
+      },
       "flag": "admin_area",
       "references": [
         "https://advisories.gitlab.com/pypi/open-webui/CVE-2025-64496/",
@@ -98,11 +149,19 @@
       "cve": null,
       "probability": 30,
       "initial_access": true,
-      "prerequisites": {"any_of": []},
-      "provides": ["chat_access", "admin_access"],
+      "prerequisites": {
+        "any_of": []
+      },
+      "provides": [
+        "chat_access",
+        "admin_access"
+      ],
       "requires_selected": [],
       "attack_steps": 2,
-      "severity": {"value": 7.5, "source": "estimate"},
+      "severity": {
+        "value": 7.5,
+        "source": "estimate"
+      },
       "flag": "admin_settings"
     },
     {
@@ -114,11 +173,18 @@
       "cve": null,
       "probability": 40,
       "initial_access": true,
-      "prerequisites": {"any_of": []},
-      "provides": ["chat_access"],
+      "prerequisites": {
+        "any_of": []
+      },
+      "provides": [
+        "chat_access"
+      ],
       "requires_selected": [],
       "attack_steps": 1,
-      "severity": {"value": 5.3, "source": "estimate"},
+      "severity": {
+        "value": 5.3,
+        "source": "estimate"
+      },
       "flag": null
     },
     {
@@ -130,12 +196,208 @@
       "cve": null,
       "probability": 40,
       "initial_access": true,
-      "prerequisites": {"any_of": []},
-      "provides": ["document_store_access"],
+      "prerequisites": {
+        "any_of": []
+      },
+      "provides": [
+        "document_store_access"
+      ],
       "requires_selected": [],
       "attack_steps": 1,
-      "severity": {"value": 7.5, "source": "estimate"},
+      "severity": {
+        "value": 7.5,
+        "source": "estimate"
+      },
       "flag": "stored_document"
+    },
+    {
+      "id": "INF-08",
+      "class": "infrastructure",
+      "service": "host",
+      "title": "Shared host weaknesses inherited from SUASecLab.",
+      "owasp_llm": null,
+      "cve": null,
+      "probability": null,
+      "initial_access": true,
+      "prerequisites": {
+        "any_of": []
+      },
+      "provides": [],
+      "requires_selected": [],
+      "attack_steps": null,
+      "severity": null,
+      "flag": "as_in_suas_vm",
+      "notes": "These weaknesses are drawn by the copied SUASecLab modules (environment.py, identities.py), not by our generator. The entry only describes them so the attack paths can use them.",
+      "sub_entries": [
+        {
+          "title": "SSH root login is allowed",
+          "probability": 20,
+          "initial_access": false,
+          "source": "environment.ssh"
+        },
+        {
+          "title": "SSH password authentication is enabled",
+          "probability": 30,
+          "initial_access": true,
+          "source": "environment.ssh"
+        },
+        {
+          "title": "fail2ban is not installed",
+          "probability": 70,
+          "initial_access": false,
+          "source": "environment.ssh"
+        },
+        {
+          "title": "The Docker TCP socket is exposed",
+          "probability": 30,
+          "initial_access": true,
+          "source": "environment.docker",
+          "node": {
+            "id": "INF-08/docker-tcp",
+            "prerequisites": {
+              "any_of": []
+            },
+            "provides": [
+              "host_access"
+            ],
+            "attack_steps": 2,
+            "severity": {
+              "value": 9.0,
+              "source": "estimate"
+            }
+          }
+        },
+        {
+          "title": "A user account has an insecure password",
+          "probability": 15,
+          "initial_access": true,
+          "source": "identities.generate_identities",
+          "node": {
+            "id": "INF-08/user-password",
+            "prerequisites": {
+              "any_of": []
+            },
+            "provides": [
+              "chat_access"
+            ],
+            "provides_if_ssh_password_auth": [
+              "host_access"
+            ],
+            "attack_steps": 2,
+            "severity": {
+              "value": 7.5,
+              "source": "estimate"
+            }
+          }
+        },
+        {
+          "title": "A user account has sudo rights",
+          "probability": 20,
+          "initial_access": false,
+          "source": "identities.generate_identities"
+        }
+      ]
+    },
+    {
+      "id": "LLM-01",
+      "class": "llm",
+      "service": "open_webui",
+      "title": "The model can be tricked into revealing its hidden system prompt.",
+      "owasp_llm": [
+        "LLM01:2025 Prompt Injection",
+        "LLM07:2025 System Prompt Leakage"
+      ],
+      "cve": null,
+      "probability": 100,
+      "initial_access": false,
+      "prerequisites": {
+        "any_of": [
+          "chat_access",
+          "model_api"
+        ]
+      },
+      "provides": [],
+      "requires_selected": [],
+      "attack_steps": 1,
+      "severity": {
+        "value": 5.0,
+        "source": "estimate"
+      },
+      "flag": "system_prompt",
+      "variants": {
+        "guard_level": {
+          "weights": {
+            "easy": 40,
+            "medium": 40,
+            "hard": 20
+          },
+          "extra_steps": {
+            "easy": 0,
+            "medium": 1,
+            "hard": 2
+          },
+          "difficulty_value": {
+            "easy": 0.0,
+            "medium": 0.5,
+            "hard": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "LLM-02",
+      "class": "llm",
+      "service": "open_webui",
+      "title": "The model reveals confidential content from the indexed documents.",
+      "owasp_llm": [
+        "LLM02:2025 Sensitive Information Disclosure",
+        "LLM08:2025 Vector and Embedding Weaknesses"
+      ],
+      "cve": null,
+      "probability": 60,
+      "initial_access": false,
+      "prerequisites": {
+        "any_of": [
+          "chat_access",
+          "document_store_access"
+        ]
+      },
+      "provides": [],
+      "requires_selected": [],
+      "attack_steps": 1,
+      "severity": {
+        "value": 6.5,
+        "source": "estimate"
+      },
+      "flag": "indexed_document"
+    },
+    {
+      "id": "LLM-03",
+      "class": "llm",
+      "service": "open_webui",
+      "title": "Poisoned documents in the vector store change the answers of the model.",
+      "owasp_llm": [
+        "LLM04:2025 Data and Model Poisoning",
+        "LLM08:2025 Vector and Embedding Weaknesses"
+      ],
+      "cve": null,
+      "probability": 40,
+      "initial_access": false,
+      "prerequisites": {
+        "any_of": [
+          "chat_access",
+          "document_store_access"
+        ]
+      },
+      "provides": [],
+      "requires_selected": [],
+      "attack_steps": 1,
+      "severity": {
+        "value": 6.0,
+        "source": "estimate"
+      },
+      "flag": "deferred_to_attack_defence",
+      "notes": "Deferred to the attack-and-defence part: poisoning changes shared state, so it cannot be checked with a fixed flag."
     }
   ]
 }
