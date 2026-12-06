@@ -1,0 +1,141 @@
+{
+  "catalog_version": "0.6.0",
+  "status": "Draft: values marked as estimates still need checking.",
+  "services": {
+    "ollama": {
+      "role": "Runs the language models and serves them through an HTTP API.",
+      "vulnerable_version": "0.1.33",
+      "patched_version": "0.17.1"
+    },
+    "open_webui": {
+      "role": "Web chat interface with user accounts, admin area and document upload.",
+      "vulnerable_version": "v0.6.34",
+      "patched_version": "v0.6.41"
+    },
+    "qdrant": {
+      "role": "Vector database that stores the indexed documents.",
+      "vulnerable_version": null,
+      "patched_version": "v1.15.0",
+      "notes": "Always patched; its weakness is a setting, not a version."
+    }
+  },
+  "capabilities": {
+    "chat_access": "The attacker can use the chat interface as a logged-in user.",
+    "admin_access": "The attacker can use the admin area of Open WebUI.",
+    "model_api": "The attacker can call the Ollama API directly.",
+    "document_store_access": "The attacker can read and write the Qdrant document store.",
+    "host_access": "The attacker has a shell or Docker control on the VM itself."
+  },
+  "runtime": {
+    "chat_model": "tinyllama",
+    "embedding_engine": "Open WebUI built-in sentence-transformers model all-MiniLM-L6-v2, run locally inside Open WebUI.",
+    "tested": "All four version combinations were tested offline with offline_check.py."
+  },
+  "entries": [
+    {
+      "id": "INF-02",
+      "class": "infrastructure",
+      "service": "ollama",
+      "title": "The Ollama API can be used without any authentication.",
+      "owasp_llm": null,
+      "cve": {"id": "CVE-2025-63389", "published": "2025", "fixed_in": null, "cvss": null},
+      "probability": 40,
+      "initial_access": true,
+      "prerequisites": {"any_of": []},
+      "provides": ["model_api"],
+      "requires_selected": [],
+      "attack_steps": 1,
+      "severity": {"value": 7.5, "source": "estimate"},
+      "flag": "model_details",
+      "references": ["https://advisories.gitlab.com/golang/github.com/ollama/ollama/CVE-2025-63389/"]
+    },
+    {
+      "id": "INF-01",
+      "class": "infrastructure",
+      "service": "ollama",
+      "title": "A path traversal in the Ollama API gives access to files inside the container.",
+      "owasp_llm": null,
+      "cve": {"id": "CVE-2024-37032", "published": "2024-06", "fixed_in": "0.1.34", "cvss": null},
+      "probability": 40,
+      "initial_access": false,
+      "prerequisites": {"any_of": ["model_api"]},
+      "provides": [],
+      "requires_selected": ["INF-02"],
+      "attack_steps": 3,
+      "severity": {"value": 9.0, "source": "estimate"},
+      "flag": "file_in_ollama_container",
+      "references": ["https://www.wiz.io/blog/probllama-ollama-vulnerability-cve-2024-37032"]
+    },
+    {
+      "id": "INF-03",
+      "class": "infrastructure",
+      "service": "open_webui",
+      "title": "Open WebUI flaws let a normal chat user reach the admin area.",
+      "owasp_llm": null,
+      "cve": [
+        {"id": "CVE-2025-64496", "published": "2025-11", "fixed_in": "0.6.35", "cvss": 7.3},
+        {"id": "CVE-2025-64495", "published": "2025-11", "fixed_in": "0.6.35", "cvss": 8.7}
+      ],
+      "probability": 30,
+      "initial_access": false,
+      "prerequisites": {"any_of": ["chat_access"]},
+      "provides": ["admin_access"],
+      "requires_selected": [],
+      "attack_steps": 2,
+      "severity": {"value": 8.7, "source": "cvss"},
+      "flag": "admin_area",
+      "references": [
+        "https://advisories.gitlab.com/pypi/open-webui/CVE-2025-64496/",
+        "https://advisories.gitlab.com/npm/open-webui/CVE-2025-64495/"
+      ]
+    },
+    {
+      "id": "INF-04",
+      "class": "infrastructure",
+      "service": "open_webui",
+      "title": "The Open WebUI admin account is reachable with weak default settings.",
+      "owasp_llm": null,
+      "cve": null,
+      "probability": 30,
+      "initial_access": true,
+      "prerequisites": {"any_of": []},
+      "provides": ["chat_access", "admin_access"],
+      "requires_selected": [],
+      "attack_steps": 2,
+      "severity": {"value": 7.5, "source": "estimate"},
+      "flag": "admin_settings"
+    },
+    {
+      "id": "INF-05",
+      "class": "infrastructure",
+      "service": "open_webui",
+      "title": "Anyone can create a normal user account on Open WebUI.",
+      "owasp_llm": null,
+      "cve": null,
+      "probability": 40,
+      "initial_access": true,
+      "prerequisites": {"any_of": []},
+      "provides": ["chat_access"],
+      "requires_selected": [],
+      "attack_steps": 1,
+      "severity": {"value": 5.3, "source": "estimate"},
+      "flag": null
+    },
+    {
+      "id": "INF-06",
+      "class": "infrastructure",
+      "service": "qdrant",
+      "title": "The Qdrant API can be used without an API key.",
+      "owasp_llm": null,
+      "cve": null,
+      "probability": 40,
+      "initial_access": true,
+      "prerequisites": {"any_of": []},
+      "provides": ["document_store_access"],
+      "requires_selected": [],
+      "attack_steps": 1,
+      "severity": {"value": 7.5, "source": "estimate"},
+      "flag": "stored_document"
+    }
+  ]
+}
