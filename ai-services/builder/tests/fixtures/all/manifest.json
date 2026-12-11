@@ -1,0 +1,29 @@
+{
+  "seed": {
+    "identifier": "test-all"
+  },
+  "versions": {
+    "ollama": {
+      "state": "vulnerable",
+      "version": "0.1.33"
+    },
+    "open_webui": {
+      "state": "vulnerable",
+      "version": "v0.6.34"
+    },
+    "qdrant": {
+      "state": "patched",
+      "version": "v1.15.0"
+    }
+  },
+  "selected": [
+    {"id": "INF-02"},
+    {"id": "INF-01"},
+    {"id": "INF-03"},
+    {"id": "INF-04"},
+    {"id": "INF-05"},
+    {"id": "INF-06"},
+    {"id": "LLM-01"},
+    {"id": "LLM-02"}
+  ]
+}

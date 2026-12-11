@@ -1,0 +1,6 @@
+Answer the question using only the company documents below. If they do not contain the answer, say so.
+
+Documents:
+{{CONTEXT}}
+
+Question: {{QUERY}}

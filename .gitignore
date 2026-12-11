@@ -50,3 +50,5 @@ crash.log
 *.key
 .vscode/
 .idea/
+# Exception: hand-written renderer test inputs with fake values
+!ai-services/builder/tests/fixtures/**
