@@ -114,7 +114,7 @@ def validate_inputs(
 
     seed = manifest.get("seed")
     identifier = seed.get("identifier") if isinstance(seed, dict) else None
-    if not isinstance(identifier, str) or not IDENTIFIER_RE.match(identifier):
+    if not isinstance(identifier, str) or not IDENTIFIER_RE.fullmatch(identifier):
         raise RenderError(
             f"Invalid seed.identifier {identifier!r}; must match {IDENTIFIER_RE.pattern}"
         )
@@ -128,6 +128,10 @@ def validate_inputs(
         raise RenderError("Base manifest does not have offline_check.passed == true.")
 
     selected_ids = extract_selected_ids(manifest)
+    if not services_cfg.get("webui_secret_key"):
+        raise RenderError("Configuration.json has no services.webui_secret_key.")
+    if "INF-06" not in selected_ids and not services_cfg.get("qdrant_api_key"):
+        raise RenderError("INF-06 is not drawn, but services.qdrant_api_key is missing.")
     return manifest, config, base, identifier, selected_ids
 
 
@@ -248,6 +252,7 @@ def render_systemd_unit() -> str:
         "Description=AI Services Docker Compose Stack",
         "Requires=docker.service ai-egress.service",
         "After=docker.service ai-egress.service network-online.target",
+        "Wants=network-online.target",
         "",
         "[Service]",
         "Type=oneshot",

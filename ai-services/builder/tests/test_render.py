@@ -56,8 +56,8 @@ class RendererTests(unittest.TestCase):
             compose = (out_dir / "docker-compose.yml").read_text(encoding="utf-8")
             self.assertNotIn('"0.0.0.0:11434:11434"', compose)
             self.assertNotIn("flag.txt", compose)
-            self.assertIn('"QDRANT__SERVICE__API_KEY": "fake-qdrant-key"', compose)
-            self.assertIn('"QDRANT_API_KEY": "fake-qdrant-key"', compose)
+            self.assertIn('QDRANT__SERVICE__API_KEY: "fake-qdrant-key"', compose)
+            self.assertIn('QDRANT_API_KEY: "fake-qdrant-key"', compose)
 
             bundle = json.loads((out_dir / "bundle.json").read_text(encoding="utf-8"))
             self.assertIsNone(bundle["ports"]["ollama"])
@@ -141,6 +141,21 @@ class RendererTests(unittest.TestCase):
 
             res_evil = self.run_renderer(evil_vm, tmp_path / "out-evil")
             self.assertNotEqual(res_evil.returncode, 0)
+
+    def test_missing_secrets_rejected(self):
+        for field in ("qdrant_api_key", "webui_secret_key"):
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as tmp:
+                vm = Path(tmp) / "vm"
+                vm.mkdir()
+                (vm / "manifest.json").write_text(
+                    (NONE_FIXTURE / "manifest.json").read_text(encoding="utf-8"), encoding="utf-8"
+                )
+                config = json.loads((NONE_FIXTURE / "configuration.json").read_text(encoding="utf-8"))
+                config["services"][field] = None
+                (vm / "configuration.json").write_text(json.dumps(config), encoding="utf-8")
+                out_dir = Path(tmp) / "out"
+                self.assertNotEqual(self.run_renderer(vm, out_dir).returncode, 0)
+                self.assertFalse(out_dir.exists())
 
 
 if __name__ == "__main__":
