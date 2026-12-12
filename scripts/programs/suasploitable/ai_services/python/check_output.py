@@ -1,4 +1,4 @@
-#!/user/bin/env python3
+#!/usr/bin/env python3
 """This is an independent check of one vm folder catalogs.
 Usage:
     python3 scripts/programs/suasploitable/ai_services/python/check_output.py <vm folder> [--catalog <file>]
@@ -12,7 +12,7 @@ import json
 import os
 import sys
 
-ROOT = os.path.abspath(os.path.dirname(os.path.abspath(__file__)), *[".."] * 5)
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), *[".."] * 5))
 DEFAULT_CATALOG = os.path.join(ROOT, "ai-services", "catalog", "catalog.json")
 NON_GRADABLE = {None, "as_in_suas_vm", "deferred_to_attack_defence"}
 VULNERABLE_IF = {"ollama": "INF-01", "open_webui": "INF-03", "qdrant": None}
@@ -27,7 +27,7 @@ def check(vm_dir, catalog_path):
 
     with open(catalog_path, "rb") as f:
         catalog_bytes = f.read()
-    catalog_path = json.loads(catalog_bytes)
+    catalog = json.loads(catalog_bytes)
     with open(os.path.join(vm_dir, "manifest.json")) as f:
         manifest_text = f.read()
     manifest = json.loads(manifest_text)
