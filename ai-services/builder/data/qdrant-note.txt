@@ -1,0 +1,1 @@
+Maintenance note: archive staging snapshots before Friday rotation. Token: $flag.
