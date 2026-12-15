@@ -300,6 +300,17 @@ def render_bundle_summary(
     identifier: str,
     selected_ids: set[str],
 ) -> dict[str, Any]:
+    artifacts = [
+        "docker-compose.yml",
+        "ai-services.service",
+        "admin.json",
+        "data.json",
+        "selfcheck.json",
+        "install_script.sh",
+        "joker.sh",
+    ]
+    if "INF-01" in selected_ids:
+        artifacts.append("flags/inf-01.txt")
     return {
         "identifier": identifier,
         "selected": sorted(selected_ids),
@@ -313,6 +324,9 @@ def render_bundle_summary(
             "open_webui": get_service_state(manifest, "open_webui"),
             "qdrant": get_service_state(manifest, "qdrant"),
         },
+        "guard_level": get_guard_level(manifest),
+        "has_admin": isinstance(config.get("services", {}).get("admin"), dict),
+        "artifacts": artifacts,
     }
 
 
