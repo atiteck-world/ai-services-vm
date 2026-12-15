@@ -1,0 +1,12 @@
+{
+  "fake": true,
+  "identifier": "fake-none",
+  "images": {
+    "ollama": "ollama/ollama:0.17.1",
+    "open_webui": "ghcr.io/open-webui/open-webui:v0.6.41",
+    "qdrant": "qdrant/qdrant:v1.15.0"
+  },
+  "states": {"ollama": "patched", "open_webui": "patched", "qdrant": "patched"},
+  "ports": {"open_webui": 80, "qdrant": 6333, "ollama": null},
+  "qdrant_api_key_set": true
+}
