@@ -18,6 +18,7 @@ Parameters:
 3. VNC port (kali)
 4. VNC password (1-8 characters: letters, digits, . _ -)
 5. Shared directory (kali)
+6. Bundle directory (defualt: ai-services/lab/fake-bundle/none)
 EOF
 	exit 0
 fi
@@ -46,6 +47,8 @@ for p in "$MAIN_DIR" "$SHARE_DIR"; do
 done
 
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
+BUNDLE_DIR=$(realpath -m "${6:-$REPO/ai-services/lab/fake-bundle/none}")
+[ -f "$BUNDLE_DIR/docker-compose.yml" ] || die "not a bundle folder (no docker-compose.yml): $BUNDLE_DIR"
 cd "$REPO"
 
 VIRSH=(virsh -c qemu:///system)
@@ -110,7 +113,7 @@ cp build-kali/* "$KALI_DIR" -r
 # Build the AI student layer into the mini lab folder.
 # -var instead of sed, so the template is not rewritten. Packer creates the folder itself.
 echo "Building AI VM"
-packer build -var "output_directory=$AI_DIR" -var "base_image=$BASE_IMAGE" suasploitable-ai.pkr.hcl
+packer build -var "output_directory=$AI_DIR" -var "base_image=$BASE_IMAGE" -var "bundle_dir=$BUNDLE_DIR" suasploitable-ai.pkr.hcl
 
 # The student layer must point at the base image by its absolute path
 backing=$(qemu-img info --output=json "$AI_DIR/suasploitable_ai.qcow2" |
@@ -472,6 +475,7 @@ cat << EOF
 Mini lab $N
   network : $NET (192.168.2${N}.0/24)
   AI VM   : $AI_NAME  ${AI_IP:-NO ADDRESS}
+  bundle  : $BUNDLE_DIR
   Kali    : $KALI_NAME  ${KALI_IP:-NO ADDRESS}
   VNC     : remote-viewer vnc://127.0.0.1:$VNC_KALI
   remove  : ai-services/lab/destroy-mini-lab.sh $MAIN_DIR $N --disks

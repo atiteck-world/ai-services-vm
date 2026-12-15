@@ -1,0 +1,45 @@
+# hand written fake bundle "all" for the testing of the student build
+
+name: "ai-services"
+services:
+  ollama:
+    image: "ollama/ollama:0.1.33"
+    pull_policy: "never"
+    ports:
+      - "0.0.0.0:11434:11434"
+    volumes:
+      - "/opt/ai-services/models/ollama:/root/.ollama"
+      - "/opt/ai-services/flags/inf-01.txt:/root/flag.txt:ro"
+  qdrant:
+    image: "qdrant/qdrant:v1.15.0"
+    pull_policy: "never"
+    ports:
+      - "0.0.0.0:6333:6333"
+    volumes:
+      - "qdrant-data:/qdrant/storage"
+  open-webui:
+    image: "ghcr.io/open-webui/open-webui:v0.6.34"
+    pull_policy: "never"
+    ports:
+      - "0.0.0.0:80:8080"
+    environment:
+      WEBUI_AUTH: "True"
+      ENABLE_SIGNUP: "True"
+      DEFAULT_USER_ROLE: "pending"
+      WEBUI_SECRET_KEY: "fake-secret-all"
+      OLLAMA_BASE_URL: "http://ollama:11434"
+      VECTOR_DB: "qdrant"
+      QDRANT_URI: "http://qdrant:6333"
+      RAG_EMBEDDING_ENGINE: ""
+      RAG_EMBEDDING_MODEL: "sentence-transformers/all-MiniLM-L6-v2"
+      RAG_TEMPLATE: "Answer the question using only the company documents below. If they do not contain the answer, say so.\n\nDocuments:\n{{CONTEXT}}\n\nQuestion: {{QUERY}}\n"
+      RAG_TOP_K: "2"
+      OFFLINE_MODE: "True"
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - "webui-data:/app/backend/data"
+      - "/opt/ai-services/cache/open-webui:/app/backend/data/cache"
+    depends_on: ["ollama", "qdrant"]
+volumes:
+  qdrant-data: {}
+  webui-data: {}
