@@ -518,6 +518,72 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
+def _write_mode_0755(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    os.chmod(path, 0o755)
+
+
+def write_commit4_artifacts(
+    out_dir: Path,
+    identifier: str,
+    selected_ids: set[str],
+    manifest: dict,
+    config: dict,
+    bundle_summary: dict,
+) -> None:
+    if "INF-01" in selected_ids:
+        flags = manifest.get("flags", {})
+        inf01_flag = flags.get("INF-01", "") if isinstance(flags, dict) else ""
+        flag_path = out_dir / "flags" / "inf-01.txt"
+        flag_path.parent.mkdir(parents=True, exist_ok=True)
+        flag_path.write_text(f"{inf01_flag}\n", encoding="utf-8")
+
+    selfcheck = {
+        "identifier": identifier,
+        "selected": sorted(selected_ids),
+        "services": bundle_summary.get("services", {}),
+        "ports": bundle_summary.get("ports", {}),
+        "admin_configured": isinstance(config.get("services", {}).get("admin"), dict),
+    }
+    (out_dir / "selfcheck.json").write_text(
+        json.dumps(selfcheck, indent=2) + "\n", encoding="utf-8"
+    )
+
+    install_lines = [
+        "#!/usr/bin/env bash",
+        "set -euo pipefail",
+        "",
+        "BUNDLE_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"",
+        "TARGET_DIR=\"/opt/ai-services/stack\"",
+        "",
+        "mkdir -p \"$TARGET_DIR\"",
+        "cp \"$BUNDLE_DIR/docker-compose.yml\" \"$TARGET_DIR/docker-compose.yml\"",
+        "chmod 0600 \"$TARGET_DIR/docker-compose.yml\"",
+        "",
+        "if [ -f \"$BUNDLE_DIR/ai-services.service\" ]; then",
+        "  cp \"$BUNDLE_DIR/ai-services.service\" /etc/systemd/system/ai-services.service",
+        "  systemctl daemon-reload",
+        "fi",
+        "",
+    ]
+    _write_mode_0755(out_dir / "install_script.sh", "\n".join(install_lines))
+
+    joker_lines = [
+        "#!/usr/bin/env bash",
+        "set -euo pipefail",
+        "",
+        "BUNDLE_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"",
+        "echo \"Selfcheck bundle: $BUNDLE_DIR\"",
+        "test -f \"$BUNDLE_DIR/selfcheck.json\"",
+        "test -f \"$BUNDLE_DIR/admin.json\"",
+        "test -f \"$BUNDLE_DIR/data.json\"",
+        "echo \"OK\"",
+        "",
+    ]
+    _write_mode_0755(out_dir / "joker.sh", "\n".join(joker_lines))
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     builder_dir = Path(__file__).resolve().parent
@@ -553,6 +619,14 @@ def main(argv: list[str] | None = None) -> int:
         )
         _write_mode_600_json(args.out / "admin.json", admin_payload)
         _write_mode_600_json(args.out / "data.json", data_payload)
+        write_commit4_artifacts(
+            args.out,
+            identifier,
+            selected_ids,
+            manifest,
+            config,
+            bundle_summary,
+        )
     except RenderError as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
