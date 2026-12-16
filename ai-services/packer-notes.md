@@ -133,4 +133,21 @@ user network). A failing check fails the build.
 
 ## Mini Lab
 
-The student image is tested in a mini lab. The real lab's network and kali definition with only our VM. Scripts, checks and findings can be found here: `ai/services/lab/README.md`
+The student image is tested in a mini lab, the real lab's network and kali definition with only our VM. Scripts, checks and findings can be found here: `ai-services/lab/README.md`
+
+### WorkAdventure 
+
+The mini lab can also be reached the way students reach the real lab (through the SUASecLab's WorkAdventure). The
+avatar sits down at a seat, Kali opens inside WorkAdventure, and from Kali the student attacks our VM. It is not
+part of the build (nothing of it goes into the image).
+
+SUASecLab's configuration for this is private and so we rebuilt it from their public repositories (commits, configuration
+and steps (`ai-services/lab/workadventure/README.md`)). Their code is cloned outside the repository and not copied in here.
+
+| Check | Result |
+|---|---|
+| Seat → Kali inside WorkAdventure | works |
+| From Kali: `nmap -p 80,6333,11434 192.168.250.222` | 80 (Open WebUI) and 6333 (Qdrant) open, 11434 closed (Ollama is not published without INF-02) |
+| Open WebUI in Kali's Firefox | loads |
+| Restart button (noVNC → websockify → vm-control) | restarts the AI VM (`virsh destroy` + `start`, a hard power-off); noVNC reports an error although it works |
+| Memory | containers 0.64 GiB (0.08 GiB of it SUASecLab's services); AI VM 2.5 GiB resident (4 GiB assigned) |
