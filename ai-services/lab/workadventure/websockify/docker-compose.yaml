@@ -1,0 +1,11 @@
+# websockify with the sidecar token checks and the vm-control key.
+services:
+  websockify:
+    build: ../websockify-go
+    network_mode: host
+    environment:
+      SIDECAR_URL: 127.0.0.1:8081
+      JWT_KEY: ${VM_CONTROL_KEY:?run with --env-file ../.env}
+    volumes:
+      - ./websockify.json:/conf/websockify.json:ro
+    command: ["/websockify", "-f", "/conf/websockify.json"]

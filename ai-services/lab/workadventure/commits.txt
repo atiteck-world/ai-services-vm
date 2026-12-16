@@ -1,0 +1,7 @@
+maps adf0a88
+sidecar 9817ee1
+vm-control 7ef682d
+websockify-go 51f0f57
+workadventure cf3f8f4
+workadventure-admin 4a31c94
+workadventure_admin_extensions bc618f0

@@ -1,0 +1,18 @@
+# Traefik file route: https://workadventure.localhost/websockify/... -> websockify-go on the host
+http:
+  routers:
+    websockify:
+      rule: "Host(`workadventure.localhost`) && PathPrefix(`/websockify`)"
+      entryPoints: [websecure]
+      tls: {}
+      middlewares: [strip-websockify]
+      service: websockify
+  middlewares:
+    strip-websockify:
+      stripPrefix:
+        prefixes: ["/websockify"]
+  services:
+    websockify:
+      loadBalancer:
+        servers:
+          - url: "http://127.0.0.1:6080"
