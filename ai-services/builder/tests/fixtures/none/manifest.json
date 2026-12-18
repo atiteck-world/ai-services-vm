@@ -16,7 +16,5 @@
       "version": "v1.15.0"
     }
   },
-  "selected": [
-    {"id": "LLM-01"}
-  ]
+  "selected": []
 }
