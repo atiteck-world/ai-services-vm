@@ -1,6 +1,13 @@
 {
   "services": {
     "webui_secret_key": "fake-secret-all",
-    "qdrant_api_key": null
+    "qdrant_api_key": null,
+    "admin": {
+      "name": "Administrator",
+      "email": "admin@ai-services.local",
+      "password": "fake-admin-weak",
+      "weak_password": true
+    },
+    "vagrant_password": "fake-vagrant-all"
   }
 }
