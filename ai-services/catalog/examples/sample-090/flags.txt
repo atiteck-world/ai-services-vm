@@ -1,0 +1,15 @@
+PermitRootLogin
+maverick
+12345678
+midnight
+access14
+TukmEFpQlNiSZDAhEkVS
+SHIHuODQrnxJCzftTDvc
+ciKJNBjBasMHZycnHhKL
+HijyEwJLrLpVHUbYgaxY
+HdhfbVMeMotnRAHHxUsv
+DKsygylzdBovipnbsiXu
+wmmGMmqZaloGEOSigZqk
+kVRFqEjjdhWfNDasTDKn
+admin
+chicago

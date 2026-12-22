@@ -8,6 +8,7 @@ Commands:
 Standard library only. Never runs the generated install script.
 """
 import argparse
+import json
 import os
 import secrets
 import sys
@@ -19,7 +20,13 @@ ROOT = HERE.parents[4]
 sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(HERE / "lib"))
 
+import manifest
+import password # noqa:E402
+import paths
 import selection  # noqa: E402
+
+CATALOG = ROOT / "ai-services" / "catalog" / "catalog.json"
+password.LIST_OF_PASSWORDS = str(ROOT / "files")
 
 MIN_KEY_BYTES = 32
 
@@ -62,9 +69,23 @@ def read_key(key_file):
 
 def cmd_single(args):
     key = read_key(args.key_file)
-    seed = selection.derive_seed(key, args.id)  # noqa: F841 (used from commit 2)
-    # Commit 1 only derives the seed. The drawing and the files follow in the next commits.
-    print(f"{args.id}: key fingerprint {selection.key_fingerprint(key)}, seed derived")
+    catalog_bytes = CATALOG.read_bytes()
+    catalog = json.loads(catalog_bytes)
+    seed = selection.derive_seed(key, args.id)  # noqa: F841
+    conf, drawn = selection.select(catalog, seed)
+
+    nodes = paths.build_nodes(catalog, drawn["selected"], drawn["host"])
+    analysis = paths.analyse(nodes)
+    difficulty = paths.difficulty(catalog, drawn["selected"], nodes, analysis)
+    vm_manifest = manifest.build_manifest(
+        catalog, catalog_bytes, args.id, 0, selection.key_fingerprint(key), drawn, analysis, difficulty
+    )
+
+    out_dir = Path(args.out) / args.id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    conf.write_configuration(output_dir=str(out_dir))
+    manifest.write_manifest(out_dir / "manifest.json", vm_manifest)
+    print(f"{out_dir}: fingerprint {vm_manifest['fingerprint']}, difficulty {difficulty['score']}")
 
 
 def main():

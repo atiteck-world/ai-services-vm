@@ -1,0 +1,141 @@
+{
+    "unattended-upgrades": {
+        "installed": true
+    },
+    "ssh": {
+        "port": "22",
+        "permit_root_login": "yes",
+        "pubkey_auth": true,
+        "password_auth": false,
+        "fail2ban": false
+    },
+    "database": {
+        "application": {}
+    },
+    "identities": [
+        {
+            "firstName": "Vanessa",
+            "lastName": "Krueger",
+            "userName": "vkrueger",
+            "root": false,
+            "password": "wEXYbYiuessazWnxPypu",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Klaus",
+            "lastName": "Ostermann",
+            "userName": "kostermann",
+            "root": false,
+            "password": "maverick",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Eric",
+            "lastName": "Gottlieb",
+            "userName": "egottlieb",
+            "root": false,
+            "password": "mEhbvXqjtEyCfXpcIZIs",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Kevin",
+            "lastName": "Scholz",
+            "userName": "kscholz",
+            "root": false,
+            "password": "TFpmpEdNlpwSiVWMYIEt",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Kathrin",
+            "lastName": "Schmidt",
+            "userName": "kschmidt",
+            "root": false,
+            "password": "12345678",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Simone",
+            "lastName": "Neumann",
+            "userName": "sneumann",
+            "root": true,
+            "password": "SQUHQZeqcYgxBiKmoWcD",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Patrick",
+            "lastName": "Gerber",
+            "userName": "pgerber",
+            "root": false,
+            "password": "zwrTURDeGyUwYkybUqUQ",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Jessika",
+            "lastName": "Weisz",
+            "userName": "jweisz",
+            "root": false,
+            "password": "midnight",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Steffen",
+            "lastName": "Papst",
+            "userName": "spapst",
+            "root": false,
+            "password": "ooQFRkJaRrCYtTkoefXR",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Jan",
+            "lastName": "Lehmann",
+            "userName": "jlehmann",
+            "root": false,
+            "password": "qRFKNTwYSNaCMOdikmQg",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Nadine",
+            "lastName": "Eichel",
+            "userName": "neichel",
+            "root": true,
+            "password": "access14",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Dieter",
+            "lastName": "Ehrlichmann",
+            "userName": "dehrlichmann",
+            "root": true,
+            "password": "JEMLNrKJxNiuZZCOYrVm",
+            "dbUserExists": false
+        },
+        {
+            "firstName": "Tom",
+            "lastName": "Wirtz",
+            "userName": "twirtz",
+            "root": false,
+            "password": "RiFBgrXtHfnMqBbDUjeN",
+            "dbUserExists": false
+        }
+    ],
+    "docker": {
+        "available": true,
+        "tcp_exposed": true
+    },
+    "joker": {
+        "username": "admin",
+        "password": "admin"
+    },
+    "services": {
+        "admin": {
+            "name": "Administrator",
+            "email": "admin@ai-services.local",
+            "password": "chicago",
+            "weak_password": true
+        },
+        "webui_secret_key": "ypioQNBAYoUvEbxwVFnq",
+        "qdrant_api_key": null,
+        "vagrant_password": "gvoUcuCoaYAJKbGgfXsI"
+    },
+    "number_of_attack_paths": "9"
+}
