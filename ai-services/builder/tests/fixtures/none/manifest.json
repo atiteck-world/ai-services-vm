@@ -1,4 +1,10 @@
 {
+  "fingerprint": "fake-fp-none",
+  "generator_version": "0.2.0",
+  "catalog": {
+    "version": "0.6.0",
+    "sha256": "fake"
+  },
   "seed": {
     "identifier": "test-none"
   },
@@ -16,5 +22,13 @@
       "version": "v1.15.0"
     }
   },
-  "selected": []
+  "selected": [
+    {"id": "LLM-01", "flag_location": "system_prompt", "variants": {"guard_level": "easy"}}
+  ],
+  "grading": [
+    {"entry": "INF-08", "flag": "fake-flag-inf-08"},
+    {"entry": "LLM-01", "flag": "fake-flag-llm-01-none"},
+    {"entry": "joker", "flag": "fake-flag-joker"},
+    {"entry": "joker", "flag": "fake-joker-pass"}
+  ]
 }

@@ -5,10 +5,11 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 from string import Template
 import sys
 from typing import Any
-IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9._-]+$")
+IDENTIFIER_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,62}$")
 GUARD_LEVELS = ("none", "easy", "medium", "hard")
 FLAG_LOCATIONS: dict[str, str] = {
 "INF-01": "file_in_ollama_container",
@@ -34,6 +35,13 @@ DATA_KEYS = (
 )
 class RenderError(Exception):
     """Raised when input data is invalid or rendering must be refused."""
+
+
+def q(value: Any) -> str:
+    """return a YAML safe double quoted json string"""
+    return json.dumps(str(value))
+
+
 def load_json(path: Path, label: str) -> dict[str, Any]:
     if not path.is_file():
         raise RenderError(f"Missing {label} file: {path}")
@@ -93,6 +101,23 @@ def get_base_image(base: dict[str, Any], service: str, state: str) -> str:
     if not isinstance(state_entry, dict) or not isinstance(state_entry.get("image"), str):
         raise RenderError(f"base manifest missing image for '{service}' state '{state}'.")
     return state_entry["image"]
+
+
+def get_ollama_model_dir(base: dict[str, Any], state: str) -> str:
+    models = base.get("models")
+    if not isinstance(models, dict):
+        raise RenderError("base manifest missing 'models' object..")
+    dirs = models.get("ollama_model_dirs")
+    if isinstance(dirs, dict) and isinstance(dirs.get(state), str):
+        return dirs[state]
+    raise RenderError(f"base manisfest missing ollama model directory for state '{state}'")
+
+
+def get_webui_cache_dir(base: dict[str, Any]) -> str:
+    models = base.get("models", {})
+    if isinstance(models, dict) and isinstance(models.get("open_webui_cache_dir"), str):
+        return models["open_webui_cache_dir"]
+    raise RenderError("base manisfest missing 'models.open_webui_cache_dir'")
 
 
 def get_embedding_model(base: dict[str, Any]) -> str:
@@ -165,6 +190,7 @@ def validate_inputs(
     vm_folder: Path,
     base_manifest_path: Path,
     out_folder: Path,
+    repo_root: Path,
 ) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any], str, set[str]]:
     if out_folder.exists():
         raise RenderError(f"Output folder already exists: {out_folder}")
@@ -188,6 +214,13 @@ def validate_inputs(
     services = config.get("services")
     if not isinstance(services, dict):
         raise RenderError("configuration.json missing 'services' object.")
+    offline_check = base.get("offline_check")
+    if not isinstance(offline_check, dict) or offline_check.get("passed") is not True:
+        raise RenderError("Base manifest does not have offline_check.passed == true.")
+    if not services.get("webui_secret_key"):
+        raise RenderError("Configuration.json has no services.webui_secret_key.")
+    if "INF-06" not in selected_ids and not services.get("qdrant_api_key"):
+        raise RenderError("INF-06 is not drawn, but services.qdrant_api_key is missing.")
     admin = services.get("admin")
     if not isinstance(admin, dict):
         raise RenderError("configuration.json missing 'services.admin' object.")
@@ -195,6 +228,11 @@ def validate_inputs(
         val = admin.get(field)
         if not isinstance(val, str) or not val:
             raise RenderError(f"configuration.json missing valid 'services.admin.{field}'.")
+
+    if not (vm_folder / "install_script.sh").is_file():
+        raise RenderError(f"missing install script: {vm_folder / 'install_script.sh'}")
+    if not (repo_root / "files" / "joker.sh").is_file():
+        raise RenderError(f"Missing joker script: {repo_root / 'files' / 'joker.sh'}")
 
     return manifest, config, base, identifier, selected_ids
 
@@ -206,91 +244,130 @@ def render_compose(
     selected_ids: set[str],
     rag_template: str,
 ) -> str:
+    services_cfg = config["services"]
+    webui_secret = services_cfg.get("webui_secret_key", "")
+    qdrant_key = services_cfg.get("qdrant_api_key")
+
+    has_inf_01 = "INF-01" in selected_ids
+    has_inf_02 = "INF-02" in selected_ids
+    has_inf_06 = "INF-06" in selected_ids
+    include_qdrant_key = (not has_inf_06) and (qdrant_key is not None)
+
     ollama_state = get_service_state(manifest, "ollama")
-    webui_state = get_service_state(manifest, "open_webui")
     qdrant_state = get_service_state(manifest, "qdrant")
+    webui_state = get_service_state(manifest, "open_webui")
 
     ollama_image = get_base_image(base, "ollama", ollama_state)
-    webui_image = get_base_image(base, "open_webui", webui_state)
     qdrant_image = get_base_image(base, "qdrant", qdrant_state)
+    webui_image = get_base_image(base, "open_webui", webui_state)
+
+    ollama_model_dir = get_ollama_model_dir(base, ollama_state)
+    webui_cache_dir = get_webui_cache_dir(base)
     embedding_model = get_embedding_model(base)
 
-    services = config.get("services", {})
-    webui_secret = services.get("webui_secret_key", "")
-    qdrant_key = services.get("qdrant_api_key")
+    lines: list[str] = [
+        "# Generated by ai-services/builder/render.py — do not edit manually.",
+        f"name: {q('ai-services')}",
+        "services:",
+        "  ollama:",
+        f"    image: {q(ollama_image)}",
+        f"    pull_policy: {q('never')}",
+    ]
 
-    inf01_mount = ""
-    if "INF-01" in selected_ids:
-        inf01_mount = "      - ./flags/inf-01.txt:/root/flag.txt:ro\n"
+    if has_inf_02:
+        lines.extend([
+            "    ports:",
+            f"      - {q('0.0.0.0:11434:11434')}",
+        ])
 
-    qdrant_env_line = ""
-    if isinstance(qdrant_key, str) and qdrant_key:
-        qdrant_env_line = f"      - QDRANT__SERVICE__API_KEY={qdrant_key}\n"
+    lines.extend([
+        "    volumes:",
+        f"      - {q(f'{ollama_model_dir}:/root/.ollama')}",
+    ])
+    if has_inf_01:
+        lines.append(f"      - {q('/opt/ai-services/flags/inf-01.txt:/root/flag.txt:ro')}")
 
-    rag_escaped = rag_template.replace('"', '\\"')
+    lines.extend([
+        "  qdrant:",
+        f"    image: {q(qdrant_image)}",
+        f"    pull_policy: {q('never')}",
+        "    ports:",
+        f"      - {q('0.0.0.0:6333:6333')}",
+        "    volumes:",
+        f"      - {q('qdrant-data:/qdrant/storage')}",
+    ])
+    if include_qdrant_key:
+        lines.extend([
+            "    environment:",
+            f"      QDRANT__SERVICE__API_KEY: {q(qdrant_key)}",
+        ])
 
-    return (
-        "services:\n"
-        "  ollama:\n"
-        f"    image: {ollama_image}\n"
-        "    ports:\n"
-        '      - "127.0.0.1:11434:11434"\n'
-        "    volumes:\n"
-        "      - ollama_data:/root/.ollama\n"
-        f"{inf01_mount}"
-        "    restart: unless-stopped\n"
-        "\n"
-        "  qdrant:\n"
-        f"    image: {qdrant_image}\n"
-        "    ports:\n"
-        '      - "127.0.0.1:6333:6333"\n'
-        "    volumes:\n"
-        "      - qdrant_data:/qdrant/storage\n"
-        f"{qdrant_env_line}"
-        "    restart: unless-stopped\n"
-        "\n"
-        "  open-webui:\n"
-        f"    image: {webui_image}\n"
-        "    ports:\n"
-        '      - "127.0.0.1:8080:8080"\n'
-        "    environment:\n"
-        "      - OLLAMA_BASE_URL=http://ollama:11434\n"
-        "      - VECTOR_DB=qdrant\n"
-        "      - QDRANT_URI=http://qdrant:6333\n"
-        f'      - WEBUI_SECRET_KEY="{webui_secret}"\n'
-        f'      - RAG_EMBEDDING_MODEL="{embedding_model}"\n'
-        f'      - RAG_TEMPLATE="{rag_escaped}"\n'
-        "    depends_on:\n"
-        "      - ollama\n"
-        "      - qdrant\n"
-        "    volumes:\n"
-        "      - open_webui_data:/app/backend/data\n"
-        "    restart: unless-stopped\n"
-        "\n"
-        "volumes:\n"
-        "  ollama_data:\n"
-        "  qdrant_data:\n"
-        "  open_webui_data:\n"
-    )
+    webui_env: list[tuple[str, str]] = [
+        ("WEBUI_AUTH", "True"),
+        ("ENABLE_SIGNUP", "True"),
+        ("DEFAULT_USER_ROLE", "pending"),
+        ("WEBUI_SECRET_KEY", str(webui_secret)),
+        ("OLLAMA_BASE_URL", "http://ollama:11434"),
+        ("VECTOR_DB", "qdrant"),
+        ("QDRANT_URI", "http://qdrant:6333"),
+    ]
+    if include_qdrant_key:
+        webui_env.append(("QDRANT_API_KEY", str(qdrant_key)))
+    webui_env.extend([
+        ("RAG_EMBEDDING_ENGINE", ""),
+        ("RAG_EMBEDDING_MODEL", embedding_model),
+        ("RAG_TEMPLATE", rag_template),
+        ("RAG_TOP_K", "2"),
+        ("OFFLINE_MODE", "True"),
+        ("HF_HUB_OFFLINE", "1"),
+    ])
+
+    lines.extend([
+        "  open-webui:",
+        f"    image: {q(webui_image)}",
+        f"    pull_policy: {q('never')}",
+        "    ports:",
+        f"      - {q('0.0.0.0:80:8080')}",
+        "    volumes:",
+        f"      - {q('webui-data:/app/backend/data')}",
+        f"      - {q(f'{webui_cache_dir}:/app/backend/data/cache')}",
+        "    depends_on:",
+        "      - ollama",
+        "      - qdrant",
+        "    environment:",
+    ])
+    for key, val in webui_env:
+        lines.append(f"      {key}: {q(val)}")
+
+    lines.extend([
+        "volumes:",
+        "  qdrant-data: {}",
+        "  webui-data: {}",
+        "",
+    ])
+    return "\n".join(lines)
 
 
 def render_systemd_unit() -> str:
-    return (
-        "[Unit]\n"
-        "Description=AI Services Stack\n"
-        "After=docker.service\n"
-        "Requires=docker.service\n"
-        "\n"
-        "[Service]\n"
-        "Type=oneshot\n"
-        "RemainAfterExit=yes\n"
-        "WorkingDirectory=/opt/ai-services\n"
-        "ExecStart=/usr/bin/docker compose up -d\n"
-        "ExecStop=/usr/bin/docker compose down\n"
-        "\n"
-        "[Install]\n"
-        "WantedBy=multi-user.target\n"
-    )
+    return "\n".join([
+        "[Unit]",
+        "Description=AI Services Docker Compose Stack",
+        "Requires=docker.service ai-egress.service",
+        "After=docker.service ai-egress.service network-online.target",
+        "Wants=network-online.target",
+        "",
+        "[Service]",
+        "Type=oneshot",
+        "RemainAfterExit=yes",
+        "WorkingDirectory=/opt/ai-services/stack",
+        "ExecStart=/usr/bin/docker compose up -d --pull never",
+        "ExecStop=/usr/bin/docker compose stop",
+        "TimeoutStartSec=900",
+        "",
+        "[Install]",
+        "WantedBy=multi-user.target",
+        "",
+    ])
 
 
 def render_bundle_summary(
@@ -300,33 +377,42 @@ def render_bundle_summary(
     identifier: str,
     selected_ids: set[str],
 ) -> dict[str, Any]:
-    artifacts = [
-        "docker-compose.yml",
-        "ai-services.service",
-        "admin.json",
-        "data.json",
-        "selfcheck.json",
-        "install_script.sh",
-        "joker.sh",
-    ]
-    if "INF-01" in selected_ids:
-        artifacts.append("flags/inf-01.txt")
+    services_cfg = config["services"]
+    qdrant_key = services_cfg.get("qdrant_api_key")
+    has_inf_02 = "INF-02" in selected_ids
+    has_inf_06 = "INF-06" in selected_ids
+    qdrant_api_key_set = (not has_inf_06) and (qdrant_key is not None)
+
+    states = {
+        "ollama": get_service_state(manifest, "ollama"),
+        "open_webui": get_service_state(manifest, "open_webui"),
+        "qdrant": get_service_state(manifest, "qdrant"),
+    }
+    images = {
+        "ollama": get_base_image(base, "ollama", states["ollama"]),
+        "open_webui": get_base_image(base, "open_webui", states["open_webui"]),
+        "qdrant": get_base_image(base, "qdrant", states["qdrant"]),
+    }
+    ports = {
+        "open_webui": 80,
+        "qdrant": 6333,
+        "ollama": 11434 if has_inf_02 else None,
+    }
+    catalog = manifest.get("catalog")
     return {
         "identifier": identifier,
-        "selected": sorted(selected_ids),
-        "ports": {
-            "ollama": 11434,
-            "qdrant": 6333,
-            "open_webui": 8080,
-        },
-        "services": {
-            "ollama": get_service_state(manifest, "ollama"),
-            "open_webui": get_service_state(manifest, "open_webui"),
-            "qdrant": get_service_state(manifest, "qdrant"),
-        },
+        "images": images,
+        "states": states,
+        "ports": ports,
+        "qdrant_api_key_set": qdrant_api_key_set,
+        "fingerprint": manifest.get("fingerprint"),
+        "generator_version": manifest.get("generator_version"),
+        "catalog_version": catalog.get("version") if isinstance(catalog, dict) else None,
+        "open_signup": "INF-05" in selected_ids,
+        "admin_weak_password": bool(services_cfg["admin"].get("weak_password")),
         "guard_level": get_guard_level(manifest),
-        "has_admin": isinstance(config.get("services", {}).get("admin"), dict),
-        "artifacts": artifacts,
+        "planted": sorted(entry_flags(manifest)),
+        "base_built": base.get("built"),
     }
 
 
@@ -532,81 +618,97 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     return parser.parse_args(argv)
 
 
-def _write_mode_0755(path: Path, content: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content, encoding="utf-8")
-    os.chmod(path, 0o755)
+def _write_file(path: Path, content: str, mode: int) -> None:
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(content)
+    os.chmod(path, mode)
+    # path.parent.mkdir(parents=True, exist_ok=True)
+    # path.write_text(content, encoding="utf-8")
+    # os.chmod(path, 0o755)
 
 
-def write_commit4_artifacts(
+def write_flags_and_scripts(
     out_dir: Path,
     identifier: str,
     selected_ids: set[str],
     manifest: dict,
     config: dict,
-    bundle_summary: dict,
+    vm_folder: Path,
+    repo_root: Path,
 ) -> None:
-    if "INF-01" in selected_ids:
-        flags = manifest.get("flags", {})
-        inf01_flag = flags.get("INF-01", "") if isinstance(flags, dict) else ""
-        flag_path = out_dir / "flags" / "inf-01.txt"
-        flag_path.parent.mkdir(parents=True, exist_ok=True)
-        flag_path.write_text(f"{inf01_flag}\n", encoding="utf-8")
+    flags = entry_flags(manifest)
+    flags_dir = out_dir / "flags"
+    flags_dir.mkdir()
+    os.chmod(flags_dir, 0o700)
+    if "INF-01" in flags:
+        _write_file(flags_dir / "inf-01.txt", flags["INF-01"] + "\n", 0o600)
+        # flags = manifest.get("flags", {})
+        # inf01_flag = flags.get("INF-01", "") if isinstance(flags, dict) else ""
+        # flag_path = out_dir / "flags" / "inf-01.txt"
+        # flag_path.parent.mkdir(parents=True, exist_ok=True)
+        # flag_path.write_text(f"{inf01_flag}\n", encoding="utf-8")
 
+    if "INF-06" not in selected_ids:
+        _write_file(out_dir / "qdrant-api-key", f"{config['services']['qdrant_api_key']}\n", 0o600)
+
+    inf01 = flags.get("INF-01")
     selfcheck = {
         "identifier": identifier,
-        "selected": sorted(selected_ids),
-        "services": bundle_summary.get("services", {}),
-        "ports": bundle_summary.get("ports", {}),
-        "admin_configured": isinstance(config.get("services", {}).get("admin"), dict),
+        "inf01_sha256": hashlib.sha256(inf01.encode("utf-8")).hexdigest() if inf01 else None,
     }
-    (out_dir / "selfcheck.json").write_text(
-        json.dumps(selfcheck, indent=2) + "\n", encoding="utf-8"
-    )
+    _write_file(out_dir / "selfcheck.json", json.dumps(selfcheck, indent=2) + "\n", 0o600)
 
-    install_lines = [
-        "#!/usr/bin/env bash",
-        "set -euo pipefail",
-        "",
-        "BUNDLE_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"",
-        "TARGET_DIR=\"/opt/ai-services/stack\"",
-        "",
-        "mkdir -p \"$TARGET_DIR\"",
-        "cp \"$BUNDLE_DIR/docker-compose.yml\" \"$TARGET_DIR/docker-compose.yml\"",
-        "chmod 0600 \"$TARGET_DIR/docker-compose.yml\"",
-        "",
-        "if [ -f \"$BUNDLE_DIR/ai-services.service\" ]; then",
-        "  cp \"$BUNDLE_DIR/ai-services.service\" /etc/systemd/system/ai-services.service",
-        "  systemctl daemon-reload",
-        "fi",
-        "",
-    ]
-    _write_mode_0755(out_dir / "install_script.sh", "\n".join(install_lines))
+    shutil.copyfile(vm_folder / "install_script.sh", out_dir / "install_script.sh")
+    os.chmod(out_dir / "install_script.sh", 0o600)
+    shutil.copyfile(repo_root / "files" / "joker.sh", out_dir / "joker.sh")
+    os.chmod(out_dir / "joker.sh", 0o644)
 
-    joker_lines = [
-        "#!/usr/bin/env bash",
-        "set -euo pipefail",
-        "",
-        "BUNDLE_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"",
-        "echo \"Selfcheck bundle: $BUNDLE_DIR\"",
-        "test -f \"$BUNDLE_DIR/selfcheck.json\"",
-        "test -f \"$BUNDLE_DIR/admin.json\"",
-        "test -f \"$BUNDLE_DIR/data.json\"",
-        "echo \"OK\"",
-        "",
-    ]
-    _write_mode_0755(out_dir / "joker.sh", "\n".join(joker_lines))
+    # install_lines = [
+    #     "#!/usr/bin/env bash",
+    #     "set -euo pipefail",
+    #     "",
+    #     "BUNDLE_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"",
+    #     "TARGET_DIR=\"/opt/ai-services/stack\"",
+    #     "",
+    #     "mkdir -p \"$TARGET_DIR\"",
+    #     "cp \"$BUNDLE_DIR/docker-compose.yml\" \"$TARGET_DIR/docker-compose.yml\"",
+    #     "chmod 0600 \"$TARGET_DIR/docker-compose.yml\"",
+    #     "",
+    #     "if [ -f \"$BUNDLE_DIR/ai-services.service\" ]; then",
+    #     "  cp \"$BUNDLE_DIR/ai-services.service\" /etc/systemd/system/ai-services.service",
+    #     "  systemctl daemon-reload",
+    #     "fi",
+    #     "",
+    # ]
+    # _write_mode_0755(out_dir / "install_script.sh", "\n".join(install_lines))
+
+    # joker_lines = [
+    #     "#!/usr/bin/env bash",
+    #     "set -euo pipefail",
+    #     "",
+    #     "BUNDLE_DIR=\"$(cd \"$(dirname \"${BASH_SOURCE[0]}\")\" && pwd)\"",
+    #     "echo \"Selfcheck bundle: $BUNDLE_DIR\"",
+    #     "test -f \"$BUNDLE_DIR/selfcheck.json\"",
+    #     "test -f \"$BUNDLE_DIR/admin.json\"",
+    #     "test -f \"$BUNDLE_DIR/data.json\"",
+    #     "echo \"OK\"",
+    #     "",
+    # ]
+    # _write_mode_0755(out_dir / "joker.sh", "\n".join(joker_lines))
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
     builder_dir = Path(__file__).resolve().parent
+    repo_root = builder_dir.parents[1]
 
     try:
         manifest, config, base, identifier, selected_ids = validate_inputs(
             args.vm_folder,
             args.base_manifest,
             args.out,
+            repo_root,
         )
         template_path = builder_dir / "data" / "rag_template.txt"
         if not template_path.is_file():
@@ -620,6 +722,7 @@ def main(argv: list[str] | None = None) -> int:
         data_payload = render_data(manifest, config, builder_dir)
 
         args.out.mkdir(parents=True, exist_ok=False)
+        os.chmod(args.out, 0o700)
 
         compose_path = args.out / "docker-compose.yml"
         fd = os.open(compose_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -627,19 +730,23 @@ def main(argv: list[str] | None = None) -> int:
             handle.write(compose_text)
         os.chmod(compose_path, 0o600)
 
-        (args.out / "ai-services.service").write_text(service_text, encoding="utf-8")
-        (args.out / "bundle.json").write_text(
-            json.dumps(bundle_summary, indent=2) + "\n", encoding="utf-8"
-        )
+        _write_file(args.out / "ai-services.service", service_text, 0o644)
+        _write_file(args.out / "bundle.json", json.dumps(bundle_summary, indent=2) + "\n", 0o644)
+
+        # (args.out / "ai-services.service").write_text(service_text, encoding="utf-8")
+        # (args.out / "bundle.json").write_text(
+        #     json.dumps(bundle_summary, indent=2) + "\n", encoding="utf-8"
+        # )
         _write_mode_600_json(args.out / "admin.json", admin_payload)
         _write_mode_600_json(args.out / "data.json", data_payload)
-        write_commit4_artifacts(
+        write_flags_and_scripts(
             args.out,
             identifier,
             selected_ids,
             manifest,
             config,
-            bundle_summary,
+            args.vm_folder,
+            repo_root,
         )
     except RenderError as exc:
         print(f"Error: {exc}", file=sys.stderr)
