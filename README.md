@@ -49,9 +49,3 @@ For building the exam machine, the `pushExam.sh` file in  the `files` directory 
 
 `cp ../configuration/pushExam.sh ./files/`
 
-## AI Services Builder — Renderer Part 2
-
-The builder (`ai-services/builder/render.py`) renders:
-- `admin.json` and `data.json` with `0600` permissions, including admin credentials, system prompts, planted documents/flags, and output guard settings.
-- `selfcheck.json`, `flags/inf-01.txt` (when `INF-01` is selected), executable `install_script.sh` (`0755`), and executable `joker.sh` (`0755`).
-- Updated `bundle.json` metadata listing generated bundle artifacts.
