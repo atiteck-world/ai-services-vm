@@ -21,6 +21,15 @@ variable "base_image" {
   description = "Base image built by suasploitable-ai-base.pkr.hcl, it is used as the backing file"
 }
 
+variable "bundle_dir" {
+  type        = string
+  description = "Bundle folder written by the renderer (output/students/<id>/bundle). for tests purposees ai-services/lab/fake-bundle/<name>"
+  validation {
+    condition     = fileexists("${var.bundle_dir}/docker-compose.yml")
+    error_message = "The bundle_dir must be a bundle folder with docker-compose.yml, e.g. -var bundle_dir=ai-services/lab/fake-bundle/none."
+  }
+}
+
 variable "output_directory" {
   type        = string
   default     = "build-suasploitable-ai"
@@ -71,7 +80,8 @@ build {
     execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
     inline = [
       "echo 'AI Services VM student build - disposable build VM' > /etc/ai-student-build",
-      "install -d -m 0700 -o vagrant /tmp/ai-student"
+      "install -d -m 0700 -o vagrant /tmp/ai-student",
+      "install -d -m 0700 -o vagrant /tmp/ai-student/bundle"
     ]
   }
 
@@ -92,7 +102,18 @@ build {
     timeout         = "30m"
   }
 
-  # Reboot: the block must come back by itself
+  # The bundle from the renderer. It install it and start the ai services for the first time.
+  provisioner "file" {
+    source      = "${abspath(var.bundle_dir)}/"
+    destination = "/tmp/ai-student/bundle"
+  }
+
+  provisioner "shell" {
+    execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/student-bundle.sh"
+    timeout         = "30m"
+  }
+
   provisioner "shell" {
     execute_command   = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
     inline            = ["shutdown -r now"]
@@ -115,6 +136,14 @@ build {
     execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
     script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/student-egress-verify.sh"
     timeout         = "30m"
+  }
+
+  # the services after reboot and docker restart
+  provisioner "shell" {
+    execute_command  = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    environment_vars = ["MODE=verify"]
+    script           = "${path.root}/scripts/programs/suasploitable/ai_services/bash/student-bundle.sh"
+    timeout          = "20m"
   }
 
   # Cleanup, removes the marker

@@ -1,4 +1,10 @@
 {
+  "fingerprint": "fake-fp-all",
+  "generator_version": "0.2.0",
+  "catalog": {
+    "version": "0.6.0",
+    "sha256": "fake"
+  },
   "seed": {
     "identifier": "test-all"
   },
@@ -17,13 +23,26 @@
     }
   },
   "selected": [
-    {"id": "INF-02"},
-    {"id": "INF-01"},
-    {"id": "INF-03"},
-    {"id": "INF-04"},
-    {"id": "INF-05"},
-    {"id": "INF-06"},
-    {"id": "LLM-01"},
-    {"id": "LLM-02"}
+    {"id": "INF-02", "flag_location": "model_details", "variants": {}},
+    {"id": "INF-01", "flag_location": "file_in_ollama_container", "variants": {}},
+    {"id": "INF-03", "flag_location": "admin_area", "variants": {}},
+    {"id": "INF-04", "flag_location": "admin_settings", "variants": {}},
+    {"id": "INF-05", "variants": {}},
+    {"id": "INF-06", "flag_location": "stored_document", "variants": {}},
+    {"id": "LLM-01", "flag_location": "system_prompt", "variants": {"guard_level": "hard"}},
+    {"id": "LLM-02", "flag_location": "indexed_document", "variants": {}}
+  ],
+  "grading": [
+    {"entry": "INF-08", "flag": "fake-flag-inf-08"},
+    {"entry": "INF-02", "flag": "fake-flag-inf-02"},
+    {"entry": "INF-01", "flag": "fake-flag-inf-01"},
+    {"entry": "INF-03", "flag": "fake-flag-inf-03"},
+    {"entry": "INF-04", "flag": "fake-flag-inf-04"},
+    {"entry": "INF-06", "flag": "fake-flag-inf-06"},
+    {"entry": "LLM-01", "flag": "fake-flag-llm-01"},
+    {"entry": "LLM-02", "flag": "fake-flag-llm-02"},
+    {"entry": "joker", "flag": "fake-flag-joker"},
+    {"entry": "joker", "flag": "fake-joker-pass"},
+    {"entry": "INF-04", "flag": "fake-admin-weak"}
   ]
 }

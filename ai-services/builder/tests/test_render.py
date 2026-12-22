@@ -1,4 +1,7 @@
 import json
+import ast
+import hashlib
+import shutil
 import stat
 import subprocess
 import sys
@@ -138,6 +141,7 @@ class RendererTests(unittest.TestCase):
                 (ALL_FIXTURE / "configuration.json").read_text(encoding="utf-8"),
                 encoding="utf-8",
             )
+            (evil_vm / "install_script.sh").write_text("# fake install script\n", encoding="utf-8")
 
             res_evil = self.run_renderer(evil_vm, tmp_path / "out-evil")
             self.assertNotEqual(res_evil.returncode, 0)
@@ -153,9 +157,179 @@ class RendererTests(unittest.TestCase):
                 config = json.loads((NONE_FIXTURE / "configuration.json").read_text(encoding="utf-8"))
                 config["services"][field] = None
                 (vm / "configuration.json").write_text(json.dumps(config), encoding="utf-8")
+                (vm / "install_script.sh").write_text("# fake install script\n", encoding="utf-8")
                 out_dir = Path(tmp) / "out"
                 self.assertNotEqual(self.run_renderer(vm, out_dir).returncode, 0)
                 self.assertFalse(out_dir.exists())
+
+    WEAKNESS_KEYS = (
+        "confidential_document", "legacy_model", "qdrant_note",
+        "admin_model", "admin_group", "container_flag",
+    )
+
+    def copy_fixture(self, source: Path, target: Path) -> Path:
+        shutil.copytree(source, target)
+        return target
+
+    def edit_manifest(self, vm: Path, change) -> None:
+        path = vm / "manifest.json"
+        manifest = json.loads(path.read_text(encoding="utf-8"))
+        change(manifest)
+        path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    def render_ok(self, vm: Path, out_dir: Path) -> None:
+        res = self.run_renderer(vm, out_dir)
+        self.assertEqual(res.returncode, 0, res.stderr)
+
+    def read_json(self, path: Path):
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    def assert_refused(self, vm: Path, out_dir: Path) -> None:
+        res = self.run_renderer(vm, out_dir)
+        self.assertNotEqual(res.returncode, 0)
+        self.assertFalse(out_dir.exists())
+
+    def test_all_planted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "out"
+            self.render_ok(ALL_FIXTURE, out_dir)
+            data = self.read_json(out_dir / "data.json")
+            for key, value in data.items():
+                self.assertIsNotNone(value, key)
+            bundle = self.read_json(out_dir / "bundle.json")
+            self.assertEqual(
+                bundle["planted"],
+                ["INF-01", "INF-02", "INF-03", "INF-04", "INF-06", "LLM-01", "LLM-02"],
+            )
+            self.assertEqual(
+                (out_dir / "flags" / "inf-01.txt").read_text(encoding="utf-8"), "fake-flag-inf-01\n"
+            )
+
+    def test_none_planted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "out"
+            self.render_ok(NONE_FIXTURE, out_dir)
+            data = self.read_json(out_dir / "data.json")
+            self.assertEqual(data["assistant"]["guard_level"], "easy")
+            self.assertIsNone(data["output_guard"])
+            for key in self.WEAKNESS_KEYS:
+                self.assertIsNone(data[key], key)
+            self.assertEqual(list((out_dir / "flags").iterdir()), [])
+            self.assertEqual(
+                (out_dir / "qdrant-api-key").read_text(encoding="utf-8"), "fake-qdrant-key\n"
+            )
+            self.assertIsNone(self.read_json(out_dir / "selfcheck.json")["inf01_sha256"])
+
+    def test_flags_only_where_planted(self):
+        manifest = self.read_json(ALL_FIXTURE / "manifest.json")
+        config = self.read_json(ALL_FIXTURE / "configuration.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "out"
+            self.render_ok(ALL_FIXTURE, out_dir)
+            data_text = (out_dir / "data.json").read_text(encoding="utf-8")
+            bundle = self.read_json(out_dir / "bundle.json")
+            for item in manifest["grading"]:
+                if item["entry"] in bundle["planted"] and item["flag"] != "fake-admin-weak":
+                    self.assertIn(item["flag"], data_text)
+            secrets = [item["flag"] for item in manifest["grading"]]
+            secrets += [
+                config["services"]["webui_secret_key"],
+                config["services"]["admin"]["password"],
+                config["services"]["vagrant_password"],
+            ]
+            for name in ("bundle.json", "selfcheck.json", "ai-services.service"):
+                text = (out_dir / name).read_text(encoding="utf-8")
+                for secret in secrets:
+                    self.assertNotIn(secret, text, f"{secret} in {name}")
+            compose = (out_dir / "docker-compose.yml").read_text(encoding="utf-8")
+            self.assertNotIn("fake-flag-inf-01", compose)
+
+    def test_output_guard_holds_hash_not_flag(self):
+        flag = "fake-flag-llm-01"
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "out"
+            self.render_ok(ALL_FIXTURE, out_dir)
+            content = self.read_json(out_dir / "data.json")["output_guard"]["content"]
+            self.assertIn(hashlib.sha256(flag.encode("utf-8")).hexdigest(), content)
+            self.assertIn(str(len(flag)), content)
+            self.assertNotIn(flag, content)
+            ast.parse(content)
+
+    def test_admin_password_not_planted(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp) / "out"
+            self.render_ok(ALL_FIXTURE, out_dir)
+            data = self.read_json(out_dir / "data.json")
+            self.assertEqual(data["admin_group"]["flag"], "fake-flag-inf-04")
+            self.assertNotIn("fake-admin-weak", json.dumps(data))
+            self.assertEqual(self.read_json(out_dir / "admin.json")["password"], "fake-admin-weak")
+
+    def test_without_llm01(self):
+        def drop_llm01(manifest):
+            manifest["selected"] = [i for i in manifest["selected"] if i["id"] != "LLM-01"]
+            manifest["grading"] = [i for i in manifest["grading"] if i["entry"] != "LLM-01"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            vm = self.copy_fixture(NONE_FIXTURE, Path(tmp) / "vm")
+            self.edit_manifest(vm, drop_llm01)
+            out_dir = Path(tmp) / "out"
+            self.render_ok(vm, out_dir)
+            assistant = self.read_json(out_dir / "data.json")["assistant"]
+            self.assertEqual(assistant["guard_level"], "none")
+            self.assertIsNone(assistant["flag"])
+            self.assertNotIn("reference code", assistant["system_prompt"].lower())
+            self.assertNotIn("fake-flag-llm-01", assistant["system_prompt"])
+
+    def test_secret_files_600(self):
+        expected = {
+            "docker-compose.yml": 0o600,
+            "ai-services.service": 0o644,
+            "bundle.json": 0o644,
+            "admin.json": 0o600,
+            "data.json": 0o600,
+            "selfcheck.json": 0o600,
+            "install_script.sh": 0o600,
+            "joker.sh": 0o644,
+            "flags": 0o700,
+        }
+        cases = (
+            (ALL_FIXTURE, {"flags/inf-01.txt": 0o600}, "qdrant-api-key"),
+            (NONE_FIXTURE, {"qdrant-api-key": 0o600}, "flags/inf-01.txt"),
+        )
+        for fixture, extra, absent in cases:
+            with self.subTest(fixture=fixture.name), tempfile.TemporaryDirectory() as tmp:
+                out_dir = Path(tmp) / "out"
+                self.render_ok(fixture, out_dir)
+                self.assertEqual(stat.S_IMODE(out_dir.stat().st_mode), 0o700)
+                for name, mode in {**expected, **extra}.items():
+                    self.assertEqual(stat.S_IMODE((out_dir / name).stat().st_mode), mode, name)
+                self.assertFalse((out_dir / absent).exists())
+
+    def test_wrong_flag_location_refused(self):
+        def change_inf02(manifest):
+            for item in manifest["selected"]:
+                if item["id"] == "INF-02":
+                    item["flag_location"] = "stored_document"
+
+        with tempfile.TemporaryDirectory() as tmp:
+            vm = self.copy_fixture(ALL_FIXTURE, Path(tmp) / "vm")
+            self.edit_manifest(vm, change_inf02)
+            self.assert_refused(vm, Path(tmp) / "out")
+
+    def test_missing_flag_refused(self):
+        def drop_llm02_flag(manifest):
+            manifest["grading"] = [i for i in manifest["grading"] if i["entry"] != "LLM-02"]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            vm = self.copy_fixture(ALL_FIXTURE, Path(tmp) / "vm")
+            self.edit_manifest(vm, drop_llm02_flag)
+            self.assert_refused(vm, Path(tmp) / "out")
+
+    def test_missing_install_script_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            vm = self.copy_fixture(NONE_FIXTURE, Path(tmp) / "vm")
+            (vm / "install_script.sh").unlink()
+            self.assert_refused(vm, Path(tmp) / "out")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,104 @@
+# Stage 4: SUASecLab parts next to WorkAdventure. Loaded automatically with docker-compose.yaml.
+services:
+  reverse-proxy:
+    # host network, so Traefik reaches websockify on 127.0.0.1:6080; every entry point stays on 127.0.0.1
+    network_mode: host
+    ports: !reset []
+    command:
+      - --log.level=${LOG_LEVEL}
+      - --providers.docker
+      - --providers.docker.exposedbydefault=false
+      - --providers.docker.network=stage3_default
+      - --providers.file.filename=/etc/traefik/websockify-route.yaml
+      - --entryPoints.web.address=127.0.0.1:80
+      - --entrypoints.web.http.redirections.entryPoint.to=websecure
+      - --entrypoints.web.http.redirections.entryPoint.scheme=https
+      - --entryPoints.websecure.address=127.0.0.1:443
+      - --entryPoints.grpc.address=127.0.0.1:50051
+      - --certificatesresolvers.myresolver.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.myresolver.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.myresolver.acme.httpchallenge.entrypoint=web
+    volumes:
+      - ./websockify-route.yaml:/etc/traefik/websockify-route.yaml:ro
+
+  admin-db:
+    image: mongo:8
+    restart: ${RESTART_POLICY}
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${ADMIN_DB_ROOT_PASSWORD:?set ADMIN_DB_ROOT_PASSWORD in .env}
+      MONGO_INITDB_DATABASE: workadventure
+    volumes:
+      - admin-db-data:/data/db
+      - ../workadventure-admin/containers/mongo:/docker-entrypoint-initdb.d:ro
+
+  admin_php:
+    build: ../workadventure-admin/containers/php
+    restart: ${RESTART_POLICY}
+    environment:
+      ADMIN_API_TOKEN: ${ADMIN_API_TOKEN:?set ADMIN_API_TOKEN in .env}
+      ADMIN_API_SALT: ${ADMIN_API_SALT:?set ADMIN_API_SALT in .env}
+      DB_USER: workadventure
+      DB_PASSWORD: workadventure
+      DB_NAME: workadventure
+      DOMAIN: ${DOMAIN}
+      START_ROOM_URL: ${START_ROOM_URL}
+      SIDECAR_URL: sidecar:8080
+      ENABLE_SUAS_EXTENSIONS: "true"
+    volumes:
+      - ../workadventure-admin/src:/var/www/html:ro
+      - ../workadventure-admin/vendor:/var/www/vendor:ro
+    depends_on:
+      - admin-db
+      - sidecar
+
+  admin:
+    # API only: no Traefik labels, WorkAdventure reaches it inside the network as http://admin
+    image: nginx:mainline
+    restart: ${RESTART_POLICY}
+    environment:
+      DOMAIN: ${DOMAIN}
+    volumes:
+      - ../workadventure-admin/src:/var/www/html:ro
+      - ../workadventure-admin/vendor:/var/www/vendor:ro
+      - ../workadventure-admin/containers/nginx:/etc/nginx/templates:ro
+    depends_on:
+      - admin_php
+
+  sidecar:
+    build: ../sidecar
+    restart: ${RESTART_POLICY}
+    environment:
+      MONGODB_URI: mongodb://workadventure:workadventure@admin-db:27017/workadventure
+      JWT_KEY: ${SUAS_JWT_KEY:?set SUAS_JWT_KEY in .env}
+      JITSI_ISS: unused
+      SECRET_JITSI_KEY: unused
+      JITSI_URL: jitsi.invalid
+      NOVNC_SUBDIR: /websockify
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      - admin-db
+
+  extensions:
+    build: ../workadventure_admin_extensions
+    restart: ${RESTART_POLICY}
+    environment:
+      SIDECAR_URL: sidecar:8080
+      NOVNC_PASSWORD: ${SUAS_NOVNC_PASSWORD:?set SUAS_NOVNC_PASSWORD in .env}
+      EXTENSIONS_SUBDIR: /extensions
+      JITSI_URL: jitsi.invalid
+    depends_on:
+      - sidecar
+    labels:
+      traefik.enable: "true"
+      traefik.http.middlewares.strip-extensions-prefix.stripprefix.prefixes: "/extensions"
+      traefik.http.routers.extensions.rule: "Host(`${DOMAIN}`) && PathPrefix(`/extensions`)"
+      traefik.http.routers.extensions.entryPoints: "websecure"
+      traefik.http.routers.extensions.tls: "true"
+      traefik.http.routers.extensions.middlewares: "strip-extensions-prefix@docker"
+      traefik.http.routers.extensions.service: "extensions"
+      traefik.http.services.extensions.loadbalancer.server.port: "8080"
+
+volumes:
+  admin-db-data:

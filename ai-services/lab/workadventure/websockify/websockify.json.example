@@ -1,0 +1,1 @@
+{"httpPort": 6080, "webRoot": "/web", "forwardings": [{"defaultVM": {"tcpSocket": "127.0.0.1:5950", "webSocket": "<player-uuid>", "name": "kali50"}, "visitableVMs": [], "restartableVMs": ["suasploitable50-ai"]}]}
