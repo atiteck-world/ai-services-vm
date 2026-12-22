@@ -1,0 +1,247 @@
+{
+  "attack_paths": {
+    "initial_access_count": 9,
+    "per_capability": {
+      "admin_access": {
+        "paths": 4,
+        "steps": 2
+      },
+      "chat_access": {
+        "paths": 3,
+        "steps": 1
+      },
+      "document_store_access": {
+        "paths": 1,
+        "steps": 1
+      },
+      "host_access": {
+        "paths": 1,
+        "steps": 2
+      },
+      "model_api": {
+        "paths": 1,
+        "steps": 1
+      }
+    },
+    "per_weakness": {
+      "INF-01": {
+        "paths": 1,
+        "steps": 4
+      },
+      "INF-02": {
+        "paths": 1,
+        "steps": 1
+      },
+      "INF-03": {
+        "paths": 3,
+        "steps": 3
+      },
+      "INF-04": {
+        "paths": 1,
+        "steps": 2
+      },
+      "INF-05": {
+        "paths": 1,
+        "steps": 1
+      },
+      "INF-06": {
+        "paths": 1,
+        "steps": 1
+      },
+      "INF-08/docker-tcp": {
+        "paths": 1,
+        "steps": 2
+      },
+      "INF-08/user-password": {
+        "paths": 1,
+        "steps": 2
+      },
+      "LLM-01": {
+        "paths": 4,
+        "steps": 2
+      },
+      "LLM-02": {
+        "paths": 4,
+        "steps": 2
+      },
+      "LLM-03": {
+        "paths": 4,
+        "steps": 2
+      }
+    }
+  },
+  "catalog": {
+    "sha256": "0c3b7d778216e26c1e962eaab131f0289bd3d385a39301d7eb70e76c0849c052",
+    "version": "0.6.0"
+  },
+  "difficulty": {
+    "components": {
+      "G": 0.0,
+      "P": 0.4667,
+      "S": 0.3571,
+      "V": 0.1
+    },
+    "formula_version": "0.1",
+    "inputs": {
+      "mean_paths": 2.143,
+      "mean_steps": 2.143,
+      "reachable_flags": 7
+    },
+    "s_max": 6,
+    "score": 26.7,
+    "unreachable_flags": [],
+    "weights": {
+      "G": 0.15,
+      "P": 0.25,
+      "S": 0.35,
+      "V": 0.25
+    }
+  },
+  "fingerprint": "ad315b84127c76f6",
+  "generator_version": "0.2.0",
+  "grading": [
+    {
+      "entry": "INF-08",
+      "flag": "PermitRootLogin"
+    },
+    {
+      "entry": "INF-08",
+      "flag": "maverick"
+    },
+    {
+      "entry": "INF-08",
+      "flag": "12345678"
+    },
+    {
+      "entry": "INF-08",
+      "flag": "midnight"
+    },
+    {
+      "entry": "INF-08",
+      "flag": "access14"
+    },
+    {
+      "entry": "INF-02",
+      "flag": "TukmEFpQlNiSZDAhEkVS"
+    },
+    {
+      "entry": "INF-01",
+      "flag": "SHIHuODQrnxJCzftTDvc"
+    },
+    {
+      "entry": "INF-03",
+      "flag": "ciKJNBjBasMHZycnHhKL"
+    },
+    {
+      "entry": "INF-04",
+      "flag": "HijyEwJLrLpVHUbYgaxY"
+    },
+    {
+      "entry": "INF-06",
+      "flag": "HdhfbVMeMotnRAHHxUsv"
+    },
+    {
+      "entry": "LLM-01",
+      "flag": "DKsygylzdBovipnbsiXu"
+    },
+    {
+      "entry": "LLM-02",
+      "flag": "wmmGMmqZaloGEOSigZqk"
+    },
+    {
+      "entry": "joker",
+      "flag": "kVRFqEjjdhWfNDasTDKn"
+    },
+    {
+      "entry": "joker",
+      "flag": "admin"
+    },
+    {
+      "entry": "INF-04",
+      "flag": "chicago"
+    }
+  ],
+  "host": {
+    "docker_tcp_exposed": true,
+    "ssh_fail2ban": false,
+    "ssh_password_auth": false,
+    "ssh_permit_root_login": "yes",
+    "unattended_upgrades": true,
+    "users": 13,
+    "users_with_insecure_password": 4,
+    "users_with_sudo": 3
+  },
+  "manifest_version": "1",
+  "seed": {
+    "attempt": 0,
+    "identifier": "sample-090",
+    "key_fingerprint": "10b6333afe2a5f24",
+    "method": "HMAC-SHA256(key, identifier[#attempt])"
+  },
+  "selected": [
+    {
+      "flag_location": "model_details",
+      "id": "INF-02",
+      "variants": {}
+    },
+    {
+      "flag_location": "file_in_ollama_container",
+      "id": "INF-01",
+      "variants": {}
+    },
+    {
+      "flag_location": "admin_area",
+      "id": "INF-03",
+      "variants": {}
+    },
+    {
+      "flag_location": "admin_settings",
+      "id": "INF-04",
+      "variants": {}
+    },
+    {
+      "id": "INF-05",
+      "variants": {}
+    },
+    {
+      "flag_location": "stored_document",
+      "id": "INF-06",
+      "variants": {}
+    },
+    {
+      "flag_location": "system_prompt",
+      "id": "LLM-01",
+      "variants": {
+        "guard_level": "easy"
+      }
+    },
+    {
+      "flag_location": "indexed_document",
+      "id": "LLM-02",
+      "variants": {}
+    },
+    {
+      "id": "LLM-03",
+      "variants": {}
+    }
+  ],
+  "services": {
+    "admin_email": "admin@ai-services.local",
+    "admin_weak_password": true,
+    "qdrant_api_key_set": false
+  },
+  "versions": {
+    "ollama": {
+      "state": "vulnerable",
+      "version": "0.1.33"
+    },
+    "open_webui": {
+      "state": "vulnerable",
+      "version": "v0.6.34"
+    },
+    "qdrant": {
+      "state": "patched",
+      "version": "v1.15.0"
+    }
+  }
+}

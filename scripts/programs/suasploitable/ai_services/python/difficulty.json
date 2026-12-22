@@ -1,0 +1,6 @@
+{
+    "formula_version": "0.1",
+    "description": "D = 100 * (wS*S + wP*P + wV*V + wG*G)",
+    "s_max": 6,
+    "weights": {"S": 0.35, "P": 0.25, "V": 0.25, "G": 0.15}
+}
