@@ -92,7 +92,7 @@ echo "Checking the bundle..."
 for f in docker-compose.yml ai-services.service bundle.json admin.json data.json selfcheck.json install_script.sh joker.sh; do
     [ -f "$BUNDLE/$f" ] || die "bundle file missing: $f"
 done
-for f in admin.json data.json selfcheck.json; do
+for f in bundle.json admin.json data.json selfcheck.json; do
     python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$BUNDLE/$f" || die "$f is not valid JSON"
 done
 if python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("fake") else 1)' "$BUNDLE/bundle.json"; then

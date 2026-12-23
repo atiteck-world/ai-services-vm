@@ -113,6 +113,18 @@ build {
     script          = "${path.root}/scripts/programs/suasploitable/ai_services/bash/student-bundle.sh"
     timeout         = "30m"
   }
+  
+    # Plant the drawn weaknesses and flags (reads admin.json and data.json, then deletes them)
+  provisioner "file" {
+    source      = "${path.root}/scripts/programs/suasploitable/ai_services/python/student-plant.py"
+    destination = "/tmp/ai-student/student-plant.py"
+  }
+
+  provisioner "shell" {
+    execute_command = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    inline          = ["python3 /tmp/ai-student/student-plant.py /opt/ai-services"]
+    timeout         = "30m"
+  }
 
   provisioner "shell" {
     execute_command   = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
