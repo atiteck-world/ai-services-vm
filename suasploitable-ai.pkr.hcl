@@ -85,6 +85,14 @@ build {
     ]
   }
 
+  # download packages that install_script.sh may need before the internet block
+  provisioner "shell" {
+    execute_command  = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    environment_vars = ["DEBIAN_FRONTEND=noninteractive"]
+    inline           = ["apt-get update", "apt-get install -y --download-only unattended-upgrades fail2ban"]
+    timeout          = "15m"
+  }
+
   # Files for the internet block
   provisioner "file" {
     sources = [
@@ -141,6 +149,14 @@ build {
   provisioner "file" {
     source      = "${path.root}/scripts/programs/suasploitable/ai_services/python/egress_check.py"
     destination = "/tmp/ai-student/egress_check.py"
+  }
+
+  # host weaknesses and joker, after the reboot so the sshd changes cannot lock packer out
+  provisioner "shell" {
+    execute_command  = "echo '${var.ssh_password}' | sudo -S env {{ .Vars }} {{ .Path }}"
+    environment_vars = ["DEBIAN_FRONTEND=noninteractive"]
+    script           = "${path.root}/scripts/programs/suasploitable/ai_services/bash/student-host.sh"
+    timeout          = "30m"
   }
 
   # The block after the reboot and after a Docker restart

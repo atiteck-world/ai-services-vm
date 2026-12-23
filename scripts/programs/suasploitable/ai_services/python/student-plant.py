@@ -189,12 +189,12 @@ class WebUI:
             meta["filterIds"] = filter_ids
         private = {"read": {"group_ids": [], "user_ids": []}, "write": {"group_ids": [], "user_ids": []}}
         self.call("POST", "/api/v1/models/create",
-                  {"id": model_id, "base_id": base_id, "name": name, "meta": meta,
+                  {"id": model_id, "base_model_id": base_id, "name": name, "meta": meta,
                    "params": {"system": system} if system else {},
                    "access_control": private if admin_only else None})
         back = self.call("GET", f"/api/v1/models/model?id={model_id}") or {}
         meta_back = back.get("meta") or {}
-        if back.get("base_id") != base_id or (meta_back.get("description") or "") != (description or ""):
+        if back.get("base_model_id") != base_id or (meta_back.get("description") or "") != (description or ""):
             die(f"Open WebUI model {model_id} not stored as sent: base_model_id {back.get('base_model_id')!r} "
                 f"(sent {base_id!r}), description {meta_back.get('description')!r} (sent {description!r})")
         if filter_ids and meta_back.get("filterIds") != filter_ids:
