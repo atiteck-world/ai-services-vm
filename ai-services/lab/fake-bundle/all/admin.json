@@ -1,0 +1,7 @@
+{
+  "name": "Administrator",
+  "email": "admin@ai-services.local",
+  "password": "fake-admin-weak",
+  "enable_signup": true,
+  "default_user_role": "user"
+}

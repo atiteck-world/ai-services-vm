@@ -82,24 +82,22 @@ check_services(){
 
 if [ "$MODE" = verify ]; then
     echo "Checking the services after the reboot and the Docker restart..."
+    [ -f "$APP/selfcheck.json" ] || die "$APP/selfcheck.json is missing"
     check_services
     exit 0
 fi
 [ "$MODE" = install ] || die "unknown MODE '$MODE' (install or verify)"
 
 echo "Checking the bundle..."
-for f in docker-compose.yml ai-services.service bundle.json; do
+for f in docker-compose.yml ai-services.service bundle.json admin.json data.json selfcheck.json install_script.sh joker.sh; do
     [ -f "$BUNDLE/$f" ] || die "bundle file missing: $f"
 done
-python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$BUNDLE/bundle.json" || die "bundle.json is not valid JSON"
+for f in admin.json data.json selfcheck.json; do
+    python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$BUNDLE/$f" || die "$f is not valid JSON"
+done
 if python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("fake") else 1)' "$BUNDLE/bundle.json"; then
     echo "WARNING - this is a FAKE bundle (ai-services/lab/fake-bundle). Never give this VM to students."
 fi
-for f in admin.json data.json selfcheck.json install_script.sh joker.sh; do
-    if [ -f "$BUNDLE/$f" ]; then
-        echo "WARNING - $f is not installed by this step yet (later steps)"
-    fi
-done
 docker compose -f "$BUNDLE/docker-compose.yml" config -q || die "docker-compose.yml is not valid"
 # Every image must already be in the base image: nothing may be downloaded
 for image in $(docker compose -f "$BUNDLE/docker-compose.yml" config --images); do
@@ -118,6 +116,13 @@ fi
 if [ -f "$BUNDLE/qdrant-api-key" ]; then
     install -m 0600 "$BUNDLE/qdrant-api-key" "$APP/qdrant-api-key"
 fi
+for f in admin.json data.json selfcheck.json; do
+    install -o root -g root -m 0600 "$BUNDLE/$f" "$APP/$f"
+done
+for f in install_script.sh joker.sh; do
+    install -o root -g root -m 0700 "$BUNDLE/$f" "/tmp/ai-student/$f"
+done
+echo "[bundle] admin.json, data.json, selfcheck.json in $APP; install_script.sh, joker.sh in /tmp/ai-student"
 systemctl daemon-reload
 
 # The unit must keep the services behind the block and must never download

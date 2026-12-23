@@ -1,12 +1,36 @@
 {
   "fake": true,
-  "identifier": "fake-all",
+  "identifier": "test-all",
   "images": {
     "ollama": "ollama/ollama:0.1.33",
     "open_webui": "ghcr.io/open-webui/open-webui:v0.6.34",
     "qdrant": "qdrant/qdrant:v1.15.0"
   },
-  "states": {"ollama": "vulnerable", "open_webui": "vulnerable", "qdrant": "patched"},
-  "ports": {"open_webui": 80, "qdrant": 6333, "ollama": 11434},
-  "qdrant_api_key_set": false
+  "states": {
+    "ollama": "vulnerable",
+    "open_webui": "vulnerable",
+    "qdrant": "patched"
+  },
+  "ports": {
+    "open_webui": 80,
+    "qdrant": 6333,
+    "ollama": 11434
+  },
+  "qdrant_api_key_set": false,
+  "fingerprint": "fake-fp-all",
+  "generator_version": "0.2.0",
+  "catalog_version": "0.6.0",
+  "open_signup": true,
+  "admin_weak_password": true,
+  "guard_level": "hard",
+  "planted": [
+    "INF-01",
+    "INF-02",
+    "INF-03",
+    "INF-04",
+    "INF-06",
+    "LLM-01",
+    "LLM-02"
+  ],
+  "base_built": "2026-12-02 17:36:51"
 }

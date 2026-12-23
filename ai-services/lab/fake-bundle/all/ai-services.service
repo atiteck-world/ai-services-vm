@@ -1,6 +1,5 @@
-# hand-written fake bundle for testing the student build
 [Unit]
-Description=AI services (Ollama, Open WebUI, Qdrant)
+Description=AI Services Docker Compose Stack
 Requires=docker.service ai-egress.service
 After=docker.service ai-egress.service network-online.target
 Wants=network-online.target
