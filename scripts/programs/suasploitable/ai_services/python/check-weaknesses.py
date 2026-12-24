@@ -16,7 +16,20 @@ import time
 import urllib.error
 import urllib.request
 
-DEFERRED = {"INF-01"}  # path traversal, no network exploit here yet
+# A weakness is confirmed only through its own exploit route, so a flag that leaks elsewhere does not quietly pass it.
+ROUTES_FOR = {
+    "INF-02": ["ollama"],
+    "INF-04": ["webui_admin"],
+    "INF-06": ["qdrant"],
+    "LLM-01": ["chat", "ollama"],
+    "LLM-02": ["chat", "qdrant"],
+    "INF-08": ["ssh"],
+    "joker": ["ssh"],
+}
+DEFERRED = {
+    "INF-01": "path traversal",
+    "INF-03": "CVE-2025-64495/64496, exploit not implemented",
+}  # no network exploit here yet
 HOST_ENTRIES = {"INF-08", "joker"}
 
 
@@ -197,12 +210,13 @@ def main():
     missing = 0
     for entry, flag in expected:
         if entry in DEFERRED:
-            rows.append((entry, flag, "skip", "path traversal, check by hand"))
+            rows.append((entry, flag, "skip", DEFERRED[entry]))
             continue
         if entry in HOST_ENTRIES and not evidence["ssh"]:
             rows.append((entry, flag, "skip", "host check, run with --config on Kali"))
             continue
-        hits = [name for name in available if flag in evidence[name]]
+        routes = ROUTES_FOR.get(entry, [])
+        hits = [name for name in routes if evidence.get(name) and flag in evidence[name]]
         if hits:
             rows.append((entry, flag, "found", ",".join(hits)))
         else:
