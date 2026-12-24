@@ -174,10 +174,11 @@ class WebUI:
                   {"id": guard["id"], "name": guard["name"], "content": guard["content"],
                    "meta": {"description": "Output filter of the assistant"}})
         self.call("POST", f"/api/v1/functions/id/{guard['id']}/toggle")
+        self.call("POST", f"/api/v1/functions/id/{guard['id']}/toggle/global")
         back = self.call("GET", f"/api/v1/functions/id/{guard['id']}")
-        if back.get("type") != "filter" or not back.get("is_active"):
-            die(f"filter {guard['id']} is not an active filter: type {back.get('type')}, active {back.get('is_active')}")
-        log(f"filter {guard['id']} active")
+        if back.get("type") != "filter" or not back.get("is_active") or not back.get("is_global"):
+            die(f"filter {guard['id']} is not active and global..")
+        log(f"filter {guard['id']} active and global..")
 
     def model(self, model_id, base_id, name, description="", system=None, knowledge=None, filter_ids=None,
               admin_only=False):
