@@ -19,6 +19,7 @@ Parameters:
 4. VNC password (1-8 characters: letters, digits, . _ -)
 5. Shared directory (kali)
 6. Bundle directory (defualt: ai-services/lab/fake-bundle/none)
+A real bundle (output/bundles/<id>) also uses output/vms/<id> for its flags and password.
 EOF
 	exit 0
 fi
@@ -110,10 +111,19 @@ echo "Copying Kali VM"
 mkdir -p "$KALI_DIR"
 cp build-kali/* "$KALI_DIR" -r
 
+FAKE=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1])).get("fake", False))' "$BUNDLE_DIR/bundle.json")
+VM_ARG=()
+VM_DIR=""
+if [ "$FAKE" != "True" ]; then
+	ID=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["identifier"])' "$BUNDLE_DIR/bundle.json")
+	VM_DIR=$REPO/output/vms/$ID
+	[ -f "$VM_DIR/manifest.json" ] || die "real bundle $ID needs $VM_DIR/manifest.json (generate the VM first)"
+fi
 # Build the AI student layer into the mini lab folder.
 # -var instead of sed, so the template is not rewritten. Packer creates the folder itself.
 echo "Building AI VM"
-packer build -var "output_directory=$AI_DIR" -var "base_image=$BASE_IMAGE" -var "bundle_dir=$BUNDLE_DIR" suasploitable-ai.pkr.hcl
+[ -n "$VM_DIR" ] && VM_ARG=(-var "vm_dir=$VM_DIR")
+packer build -var "output_directory=$AI_DIR" -var "base_image=$BASE_IMAGE" -var "bundle_dir=$BUNDLE_DIR" "${VM_ARG[@]}" suasploitable-ai.pkr.hcl
 
 # The student layer must point at the base image by its absolute path
 backing=$(qemu-img info --output=json "$AI_DIR/suasploitable_ai.qcow2" |
@@ -476,6 +486,7 @@ Mini lab $N
   network : $NET (192.168.2${N}.0/24)
   AI VM   : $AI_NAME  ${AI_IP:-NO ADDRESS}
   bundle  : $BUNDLE_DIR
+  vm dir  : ${VM_DIR:-none (fake bundle)}
   Kali    : $KALI_NAME  ${KALI_IP:-NO ADDRESS}
   VNC     : remote-viewer vnc://127.0.0.1:$VNC_KALI
   remove  : ai-services/lab/destroy-mini-lab.sh $MAIN_DIR $N --disks

@@ -1,0 +1,7 @@
+{
+  "name": "None Admin",
+  "email": "none@ai-services.local",
+  "password": "fake-admin-none",
+  "enable_signup": false,
+  "default_user_role": "pending"
+}

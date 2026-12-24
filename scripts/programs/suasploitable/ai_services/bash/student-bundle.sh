@@ -80,26 +80,54 @@ check_services(){
 
 }
 
+# planted data and docker tcp socket must survive the reboot and docker restart
+check_planted() {
+    local planted ollama webui
+    planted=$(bundle_value planted)
+    ollama=$(compose exec -T ollama ollama list | awk 'NR > 1 {split($1, a, ":"); print a[1]}' | xargs)
+    # admin.json is gone by now, so read the models from the db instead of the api
+    webui=$(compose exec -T open-webui python3 -c 'import sqlite3; print(" ".join(r[0] for r in sqlite3.connect("/app/backend/data/webui.db").execute("select id from model")))')
+
+    for m in assistant handbook; do
+        [[ " $ollama " == *" $m "* ]] || die "ollama model $m missing"
+        [[ " $webui " == *" $m "* ]] || die "open webui model $m missing"
+    done
+    if [[ $planted == *'"INF-02"'* && " $ollama " != *" legacy-internal "* ]]; then
+        die "ollama model legacy-internal missing"
+    fi
+    if [[ $planted == *'"INF-03"'* && " $webui " != *" internal-review "* ]]; then
+        die "open webui model internal-review missing"
+    fi
+    if [[ $planted == *'"INF-06"'* ]]; then
+        curl -fs -m 5 -o /dev/null http://127.0.0.1:6333/collections/internal-notes || die "qdrant collection internal-notes missing"
+    fi
+    echo "[bundle] ollama: $ollama / open webui: $webui"
+
+    if grep -qs 'tcp://0.0.0.0:2375' /etc/docker/daemon.json; then
+        ss -Hltn 'sport = :2375' | grep . > /dev/null || die "docker tcp socket not listening on 2375"
+        echo "[bundle] docker listens on 2375"
+    fi
+}
+
 if [ "$MODE" = verify ]; then
     echo "Checking the services after the reboot and the Docker restart..."
+    [ -f "$APP/selfcheck.json" ] || die "$APP/selfcheck.json is missing"
     check_services
+    check_planted
     exit 0
 fi
 [ "$MODE" = install ] || die "unknown MODE '$MODE' (install or verify)"
 
 echo "Checking the bundle..."
-for f in docker-compose.yml ai-services.service bundle.json; do
+for f in docker-compose.yml ai-services.service bundle.json admin.json data.json selfcheck.json install_script.sh joker.sh; do
     [ -f "$BUNDLE/$f" ] || die "bundle file missing: $f"
 done
-python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$BUNDLE/bundle.json" || die "bundle.json is not valid JSON"
+for f in bundle.json admin.json data.json selfcheck.json; do
+    python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$BUNDLE/$f" || die "$f is not valid JSON"
+done
 if python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("fake") else 1)' "$BUNDLE/bundle.json"; then
     echo "WARNING - this is a FAKE bundle (ai-services/lab/fake-bundle). Never give this VM to students."
 fi
-for f in admin.json data.json selfcheck.json install_script.sh joker.sh; do
-    if [ -f "$BUNDLE/$f" ]; then
-        echo "WARNING - $f is not installed by this step yet (later steps)"
-    fi
-done
 docker compose -f "$BUNDLE/docker-compose.yml" config -q || die "docker-compose.yml is not valid"
 # Every image must already be in the base image: nothing may be downloaded
 for image in $(docker compose -f "$BUNDLE/docker-compose.yml" config --images); do
@@ -118,6 +146,14 @@ fi
 if [ -f "$BUNDLE/qdrant-api-key" ]; then
     install -m 0600 "$BUNDLE/qdrant-api-key" "$APP/qdrant-api-key"
 fi
+for f in admin.json data.json selfcheck.json; do
+    install -o root -g root -m 0600 "$BUNDLE/$f" "$APP/$f"
+done
+install -d -m 0700 "$APP/host"
+for f in install_script.sh joker.sh; do
+    install -m 0700 "$BUNDLE/$f" "$APP/host/$f"
+done
+echo "[bundle] admin.json, data.json, selfcheck.json in $APP; host scripts in $APP/host"
 systemctl daemon-reload
 
 # The unit must keep the services behind the block and must never download

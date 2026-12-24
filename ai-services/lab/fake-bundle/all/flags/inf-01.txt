@@ -1,1 +1,1 @@
-FAKE-INF01-not-a-real-flag
+fake-flag-inf-01

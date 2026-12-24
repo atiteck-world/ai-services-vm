@@ -52,3 +52,4 @@ crash.log
 .idea/
 # Exception: hand-written renderer test inputs with fake values
 !ai-services/builder/tests/fixtures/**
+!ai-services/lab/fake-bundle/**

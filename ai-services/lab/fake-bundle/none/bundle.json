@@ -1,12 +1,30 @@
 {
   "fake": true,
-  "identifier": "fake-none",
+  "identifier": "test-none",
   "images": {
     "ollama": "ollama/ollama:0.17.1",
     "open_webui": "ghcr.io/open-webui/open-webui:v0.6.41",
     "qdrant": "qdrant/qdrant:v1.15.0"
   },
-  "states": {"ollama": "patched", "open_webui": "patched", "qdrant": "patched"},
-  "ports": {"open_webui": 80, "qdrant": 6333, "ollama": null},
-  "qdrant_api_key_set": true
+  "states": {
+    "ollama": "patched",
+    "open_webui": "patched",
+    "qdrant": "patched"
+  },
+  "ports": {
+    "open_webui": 80,
+    "qdrant": 6333,
+    "ollama": null
+  },
+  "qdrant_api_key_set": true,
+  "fingerprint": "fake-fp-none",
+  "generator_version": "0.2.0",
+  "catalog_version": "0.6.0",
+  "open_signup": false,
+  "admin_weak_password": false,
+  "guard_level": "easy",
+  "planted": [
+    "LLM-01"
+  ],
+  "base_built": "2026-12-02 17:36:51"
 }
