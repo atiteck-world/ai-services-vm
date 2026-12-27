@@ -1,0 +1,53 @@
+{
+  "configurations": 100,
+  "weakness_frequency": {
+    "INF-02": 60,
+    "INF-01": 32,
+    "INF-03": 31,
+    "INF-04": 43,
+    "INF-05": 43,
+    "INF-06": 58,
+    "LLM-01": 100,
+    "LLM-02": 55,
+    "LLM-03": 44,
+    "INF-08/docker-tcp": 51,
+    "INF-08/ssh-password": 34,
+    "INF-08/no-fail2ban": 75,
+    "INF-08/root-login": 19,
+    "INF-08/weak-user-pw": 100,
+    "INF-08/sudo-user": 88
+  },
+  "uniqueness": {
+    "distinct_configurations": 98,
+    "duplicate_rate": 0.04,
+    "colliding_configurations": 4,
+    "largest_identical_group": 2,
+    "distinct_by_weakness_set": 95
+  },
+  "similarity": {
+    "mean": 0.4954,
+    "median": 0.5,
+    "min": 0.1429,
+    "max": 1.0,
+    "pairs": 4950
+  },
+  "difficulty": {
+    "count": 100,
+    "mean": 38.95,
+    "median": 37.9,
+    "stdev": 8.19,
+    "min": 23.8,
+    "max": 58.3
+  },
+  "attack_paths": {
+    "mean_total_paths": 9.34,
+    "mean_reachable_weaknesses": 6.17,
+    "mean_entry_points": 6.93,
+    "min_total_paths": 4,
+    "max_total_paths": 18
+  },
+  "reproducibility": {
+    "identical": 100,
+    "checked": 100
+  }
+}
